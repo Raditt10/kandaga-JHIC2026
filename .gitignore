@@ -60,3 +60,6 @@ next-env.d.ts
 .kiro/
 AGENTS.md
 CLAUDE.md
+
+# local cookie jars
+*cookies*.txt
