@@ -237,7 +237,7 @@ PORT=3000 npm start
 
 ## Tim
 
-**Tim Ijin Tampil** — SMKN 13 Bandung
+**Tim Ijin Tampil** - SMKN 13 Bandung
 
 | Anggota |
 |---------|
