@@ -10,6 +10,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat&logo=prisma&logoColor=white)](https://www.prisma.io)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Project kompetisi **JHIC 2026** · **Tim Ijin Tampil** · SMKN 13 Bandung
 
@@ -32,6 +33,7 @@ Project kompetisi **JHIC 2026** · **Tim Ijin Tampil** · SMKN 13 Bandung
 - [Deployment](#deployment)
 - [Dokumentasi](#dokumentasi)
 - [Tim](#tim)
+- [Lisensi](#lisensi)
 
 ## Tentang Project
 
@@ -244,6 +246,10 @@ PORT=3000 npm start
 | Abdurraffa M.A. |
 | Sakinah Q.D. |
 | Dean S.S. |
+
+## Lisensi
+
+Didistribusikan di bawah lisensi MIT. Lihat [LICENSE](LICENSE) untuk detail.
 
 <div align="center">
 <sub>Dibuat untuk JHIC 2026.</sub>
