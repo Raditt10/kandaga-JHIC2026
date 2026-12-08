@@ -2,7 +2,7 @@
 
 <img src="./.github/banner.svg" alt="Kandaga banner" width="100%" />
 
-**Etalase digital resmi untuk memamerkan karya siswa SMKN 13 Bandung yang sudah dikurasi, dan menghubungkannya dengan industri lewat BKK.**
+**Etalase digital untuk memamerkan karya siswa SMKN 13 Bandung yang sudah dikurasi, dan menghubungkannya dengan industri lewat BKK.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-20232A?style=flat&logo=react&logoColor=61DAFB)](https://react.dev)
