@@ -3,10 +3,13 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth-options"
 import prisma from "@/lib/prisma"
 import { hapusDokumen, simpanDokumen } from "@/lib/dokumen-mitra"
+import { audit, notifyBkk } from "@/lib/activity"
 
 /**
  * GET /api/company/profil  → ambil data profil perusahaan yang login
  * PATCH /api/company/profil → update nama, bidang, dokumen (multipart/form-data)
+ *
+ *   `ajukanUlang=1` → pengajuan yang ditolak kembali ke antrean BKK
  *
  * Sesuai alurMitra.md §2:
  * - status_verifikasi, verified_by, verified_at adalah READ-ONLY dari sisi perusahaan
@@ -65,6 +68,7 @@ export async function PATCH(req: Request) {
     const namaPerusahaan = teks("namaPerusahaan")
     const bidang = teks("bidang")
     const dokumen = form.get("dokumen")
+    const ajukanUlang = teks("ajukanUlang") === "1"
 
     // Validasi field yang bisa diedit
     if (namaPerusahaan !== undefined && (!namaPerusahaan?.trim() || namaPerusahaan.trim().length < 2)) {
@@ -85,17 +89,32 @@ export async function PATCH(req: Request) {
     // Trigger perusahaan_guard di DB secara otomatis mencegah perubahan
     // pada status_verifikasi, verified_by, verified_at dari sisi perusahaan
     const updated = await prisma.company.update({
-      where: { userId },
+      where: { userId, ...(ajukanUlang ? { verificationStatus: "ditolak" } : {}) },
       data: {
+        // Catatan penolakan dibiarkan supaya BKK tahu apa yang harus diperbaiki.
+        ...(ajukanUlang ? { verificationStatus: "pending" } : {}),
         ...(namaPerusahaan?.trim() ? { name: namaPerusahaan.trim() } : {}),
         ...(bidang !== undefined ? { field: bidang?.trim() || null } : {}),
         ...(dokumenBaru ? { documentUrl: dokumenBaru } : {}),
       },
     }).catch(async (e) => {
       await hapusDokumen(dokumenBaru)
+      if (ajukanUlang && e?.code === "P2025") return null
       throw e
     })
+    if (!updated) {
+      return NextResponse.json({ error: "Hanya pengajuan yang ditolak yang bisa diajukan ulang." }, { status: 409 })
+    }
     if (dokumenBaru) await hapusDokumen(lama.documentUrl)
+
+    if (ajukanUlang) {
+      await notifyBkk({
+        type: "verifikasi",
+        title: "Pengajuan ulang mitra",
+        content: `${updated.name} memperbaiki pengajuannya dan menunggu verifikasi ulang.`,
+      })
+      await audit({ userId, action: "company.ajukan_ulang", entity: "companies", entityId: userId })
+    }
 
     return NextResponse.json({
       message:        "Profil berhasil diperbarui.",

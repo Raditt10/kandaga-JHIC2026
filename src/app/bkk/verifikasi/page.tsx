@@ -29,6 +29,7 @@ type AntrianItem = {
   namaPerusahaan: string;
   bidang:         string | null;
   dokumenUrl:     string | null;
+  catatanSebelumnya: string | null;
   terdaftarPada:  string;
 };
 
@@ -111,6 +112,13 @@ function DetailModal({
               <p className="text-sm text-ink">{formatDate(item.terdaftarPada)}</p>
             </div>
           </div>
+
+          {item.catatanSebelumnya && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
+              <p className="font-semibold">Pengajuan ulang. Alasan penolakan sebelumnya:</p>
+              <p className="mt-0.5">{item.catatanSebelumnya}</p>
+            </div>
+          )}
 
           {/* Dokumen legalitas */}
           <div>

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs"
 import prisma from "@/lib/prisma"
 import { Role } from "@prisma/client"
 import { hapusDokumen, simpanDokumen } from "@/lib/dokumen-mitra"
+import { notifyBkk } from "@/lib/activity"
 import { emailAktif } from "@/lib/email"
 import { rateLimit } from "@/lib/rate-limit"
 import { kirimTautanVerifikasi } from "@/lib/tautan-email"
@@ -127,6 +128,11 @@ export async function POST(req: Request) {
       return { user, userId: user.id, companyName: company.name }
     })
     if (result.user.emailPending) kirimTautanVerifikasi(result.user)
+    await notifyBkk({
+      type: "verifikasi",
+      title: "Pendaftaran mitra baru",
+      content: `${result.companyName} mendaftar sebagai mitra dan menunggu verifikasi.`,
+    })
 
     return NextResponse.json(
       {

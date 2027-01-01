@@ -55,6 +55,7 @@ export async function GET(req: Request) {
       namaPerusahaan: c.name,
       bidang:      c.field,
       dokumenUrl:  c.documentUrl,
+      catatanSebelumnya: c.catatanVerifikasi,
       terdaftarPada: c.user.createdAt.toISOString(),
     }))
 

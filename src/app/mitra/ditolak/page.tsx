@@ -5,30 +5,28 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
-import { XCircle, Mail, RefreshCw, ArrowLeft, Loader2 } from "lucide-react";
+import { XCircle, Mail, ArrowLeft, Loader2 } from "lucide-react";
+import AjukanUlangForm from "@/components/company/AjukanUlangForm";
 
 export default function MitraDitolakPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const [isAllowed, setIsAllowed] = useState<boolean | null>(null);
+  const bisaAjukan = status === "authenticated" && session?.user?.role?.toLowerCase() === "company";
 
   useEffect(() => {
     const isRejectedFlag =
       typeof window !== "undefined" &&
       sessionStorage.getItem("mitra_status_ditolak") === "true";
 
-    const isRejectedCompany =
-      status === "authenticated" &&
-      session?.user?.role?.toLowerCase() === "company" &&
-      session?.user?.verificationStatus === "ditolak";
-
-    if (isRejectedFlag || isRejectedCompany) {
+    // Status terbaru perusahaan yang login diperiksa AjukanUlangForm, yang juga mengarahkannya.
+    if (isRejectedFlag || bisaAjukan) {
       setIsAllowed(true);
     } else if (status !== "loading") {
       setIsAllowed(false);
       router.replace("/auth/login");
     }
-  }, [session, status, router]);
+  }, [bisaAjukan, status, router]);
 
   if (isAllowed !== true) {
     return (
@@ -136,37 +134,18 @@ export default function MitraDitolakPage() {
                   </a>
                 </div>
               </div>
-
-              <div className="flex items-start gap-3 p-3.5 rounded-xl border border-zinc-200 bg-zinc-50/70">
-                <div className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5">
-                  <RefreshCw className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-zinc-800">
-                    Daftar Ulang dengan Dokumen Lengkap
-                  </p>
-                  <p className="text-[11px] text-zinc-500 leading-relaxed mt-0.5">
-                    Pastikan profil perusahaan valid dan dokumen legalitas resmi terlampir dengan jelas.
-                  </p>
-                </div>
-              </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center gap-3">
+            {bisaAjukan ? (
+              <AjukanUlangForm />
+            ) : (
               <Link
-                href="/"
-                className="py-2.5 px-4 rounded-md border border-zinc-200 hover:bg-zinc-50 text-zinc-700 text-xs font-semibold transition text-center"
+                href="/auth/login"
+                className="w-full bg-[#242c4b] hover:bg-[#1a2038] text-white py-3 rounded-md text-sm font-semibold transition-colors duration-150 flex items-center justify-center shadow-xs"
               >
-                Kembali ke Beranda
+                Masuk untuk Memperbaiki Pengajuan
               </Link>
-              <Link
-                href="/mitra/daftar"
-                className="flex-1 bg-[#242c4b] hover:bg-[#1a2038] text-white py-2.5 rounded-md text-xs font-semibold transition-colors duration-150 flex items-center justify-center gap-1.5 shadow-xs text-center"
-              >
-                Daftar Ulang Sekarang
-              </Link>
-            </div>
+            )}
 
             {/* Footer link */}
             <div className="text-center text-[11px] text-zinc-400 mt-5">
