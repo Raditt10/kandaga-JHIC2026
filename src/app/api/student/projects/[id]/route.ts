@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/api-auth";
 import { audit } from "@/lib/activity";
-import { notifyGuruPengajuan } from "@/lib/teacher-scope";
+import { notifyGuru, notifyGuruPengajuan } from "@/lib/teacher-scope";
 import { bacaInputKarya } from "@/lib/project-input";
 import type { ProjectType } from "@prisma/client";
 
@@ -48,6 +48,7 @@ function mapDatabaseProject(p: any) {
     isPrivate: Boolean(p.isPrivate),
     score: p.score ?? null,
     reviewNotes: p.reviewNotes || null,
+    deleteRequestedAt: p.deleteRequestedAt || null,
     createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString(),
     tools: (p.tools || []).map((t: any) => t.name || t.tool?.name).filter(Boolean),
     studentId: p.studentId,
@@ -364,9 +365,10 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     const existing = await prisma.projects.findUnique({
       where: { id },
+      include: { student: { select: { user: { select: { name: true } } } } },
     });
 
-    if (!existing) {
+    if (!existing || existing.deletedAt) {
       return NextResponse.json({ error: "Proyek tidak ditemukan" }, { status: 404 });
     }
 
@@ -391,6 +393,35 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
           { status: 400 }
         );
       }
+
+      // Karya tetap tayang sampai guru memutuskan. Syaratnya dicek di dalam update
+      // supaya klik ganda tidak mengirim dua permintaan.
+      const { count } = await prisma.projects.updateMany({
+        where: { id, status: "approved", deletedAt: null, deleteRequestedAt: null },
+        data: { deleteRequestedAt: new Date() },
+      });
+      if (count === 0) {
+        return NextResponse.json(
+          { error: "Permintaan hapus sudah dikirim dan sedang menunggu keputusan guru." },
+          { status: 409 }
+        );
+      }
+
+      await notifyGuru(existing, {
+        title: "Permintaan hapus karya",
+        content: `${existing.student.user.name} meminta "${existing.title}" dihapus dari galeri. Putuskan di tab Kurasi Karya.`,
+      });
+      await audit({
+        userId: auth.userId,
+        action: "project.request_delete_approved",
+        entity: "projects",
+        entityId: id,
+        data: { title: existing.title },
+      });
+      return NextResponse.json(
+        { success: true, requested: true, message: "Permintaan hapus dikirim ke guru." },
+        { status: 202 }
+      );
     }
 
     // AGENTS.md §6: "soft-delete via deleted_at untuk arsip alumni — JANGAN
@@ -403,10 +434,10 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     await audit({
       userId: auth.userId,
-      action: isApproved ? "project.request_delete_approved" : "project.soft_delete",
+      action: "project.soft_delete",
       entity: "projects",
       entityId: id,
-      data: { title: existing.title, wasApproved: isApproved },
+      data: { title: existing.title },
     });
 
     // Invalidate Redis gallery and student caches
@@ -420,9 +451,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     return NextResponse.json(
       {
         success: true,
-        message: isApproved
-          ? "Pengajuan hapus karya terverifikasi berhasil diproses."
-          : "Karya berhasil dihapus dan dipindahkan ke arsip.",
+        message: "Karya berhasil dihapus dan dipindahkan ke arsip.",
       },
       { status: 200 }
     );

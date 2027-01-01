@@ -52,6 +52,7 @@ interface StudentDetailProject {
   status: string
   score: number | null
   reviewNotes: string | null
+  deleteRequestedAt: string | null
   coverImage: string | null
   galleryImages: string[]
   tagline?: string
@@ -199,6 +200,13 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Gagal menghapus karya.")
+      if (data.requested) {
+        // Belum terhapus: menunggu keputusan guru, jadi tetap di halaman ini.
+        setProject({ ...project, deleteRequestedAt: new Date().toISOString() })
+        setShowRequestDeleteModal(false)
+        setDeleting(false)
+        return
+      }
       router.push("/student?tab=karya-saya&deleted=true")
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Gagal menghapus karya.")
@@ -564,7 +572,11 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
                   </Link>
                 )}
 
-                {isApproved ? (
+                {isApproved && project.deleteRequestedAt ? (
+                  <p role="status" className="w-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                    Permintaan hapus dikirim {formatTanggal(project.deleteRequestedAt)} dan menunggu keputusan guru. Karya tetap tayang sampai disetujui.
+                  </p>
+                ) : isApproved ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -657,7 +669,7 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-ink">Ajukan Hapus Karya</h3>
                 <p className="text-xs text-ink-600 leading-relaxed">
-                  Karya ini telah <strong className="text-emerald-700 font-semibold">terverifikasi resmi oleh guru pembimbing</strong>. Untuk mengonfirmasi pengajuan hapus karya ini, silakan ketik nama karya di bawah ini secara persis.
+                  Karya ini telah <strong className="text-emerald-700 font-semibold">terverifikasi resmi oleh guru pembimbing</strong>, jadi penghapusannya perlu persetujuan guru. Karya tetap tayang sampai disetujui. Untuk mengonfirmasi pengajuan hapus karya ini, silakan ketik nama karya di bawah ini secara persis.
                 </p>
               </div>
             </div>

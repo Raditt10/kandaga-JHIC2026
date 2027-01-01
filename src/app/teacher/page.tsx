@@ -8,6 +8,7 @@ import AccountSettings from "@/components/settings/AccountSettings"
 import TeacherProfileView from "@/components/profile/TeacherProfileView"
 import { EmptyState } from "@/components/ui/EmptyState"
 import ExtraImages from "@/components/ui/ExtraImages"
+import DeleteRequests from "@/components/teacher/DeleteRequests"
 import { FilterDropdown } from "@/components/ui/FilterDropdown"
 import { useSession } from "next-auth/react"
 import {
@@ -62,6 +63,7 @@ type TProject = {
   extraImages: string[]
   tagline: string | null
   bludNotes: string | null
+  deleteRequestedAt: string | null
 }
 
 type TSiswa = {
@@ -555,6 +557,17 @@ function TeacherDashboardContent() {
             Tutup
           </button>
         </div>
+      )}
+
+      {(activeTab === "dashboard" || activeTab === "antrean") && (
+        <DeleteRequests
+          items={historyRaw.filter((p) => p.deleteRequestedAt)}
+          onLihat={(id) => setDetailProject(historyRaw.find((p) => p.id === id) ?? null)}
+          onSelesai={(pesan) => {
+            setToast(pesan)
+            muat()
+          }}
+        />
       )}
 
       {/* ──────────────── TAB 1: DASHBOARD GURU ──────────────── */}

@@ -45,15 +45,14 @@ export async function resolveTeacherScope(userId: string): Promise<TeacherScope>
 }
 
 /**
- * Beri tahu guru bahwa ada karya yang masuk antrean kurasi.
+ * Kirim notifikasi ke guru yang mengurus sebuah karya.
  *
  * Tujuannya guru pembimbing karya itu. Kalau pembimbing kosong, nonaktif, atau
  * beda jurusan (tidak berwenang mengurasi), semua guru di jurusannya diberi tahu.
  */
-export async function notifyGuruPengajuan(
-  project: { title: string; type: ProjectType; advisorId: string | null },
-  namaSiswa: string,
-  ulang = false
+export async function notifyGuru(
+  project: { type: ProjectType; advisorId: string | null },
+  pesan: { title: string; content: string }
 ): Promise<void> {
   try {
     const guru = await prisma.teacher.findMany({
@@ -72,13 +71,24 @@ export async function notifyGuruPengajuan(
       (pembimbing.length > 0 ? pembimbing : guru).map((g) => ({
         userId: g.userId,
         type: "karya",
-        title: ulang ? "Karya diajukan ulang" : "Karya baru menunggu kurasi",
-        content: `${namaSiswa} ${ulang ? "mengajukan ulang" : "mengajukan"} "${project.title}". Tinjau di antrean kurasi.`,
+        ...pesan,
       }))
     )
   } catch (error) {
-    console.error("[notifyGuruPengajuan]", error)
+    console.error("[notifyGuru]", error)
   }
+}
+
+/** Beri tahu guru bahwa ada karya yang masuk antrean kurasi. */
+export async function notifyGuruPengajuan(
+  project: { title: string; type: ProjectType; advisorId: string | null },
+  namaSiswa: string,
+  ulang = false
+): Promise<void> {
+  await notifyGuru(project, {
+    title: ulang ? "Karya diajukan ulang" : "Karya baru menunggu kurasi",
+    content: `${namaSiswa} ${ulang ? "mengajukan ulang" : "mengajukan"} "${project.title}". Tinjau di antrean kurasi.`,
+  })
 }
 
 type ProjectWithRelations = {
@@ -94,6 +104,7 @@ type ProjectWithRelations = {
   coverImage: string | null
   createdAt: Date
   publishedAt: Date | null
+  deleteRequestedAt: Date | null
   student: { class: string | null; user: { name: string } | null } | null
   advisor: { user: { name: string } | null } | null
   media: { url: string }[]
@@ -120,6 +131,7 @@ export function mapTeacherProject(p: ProjectWithRelations) {
     advisorName: p.advisor?.user?.name ?? "—",
     submittedAt: p.createdAt.toISOString(),
     publishedAt: p.publishedAt ? p.publishedAt.toISOString() : null,
+    deleteRequestedAt: p.deleteRequestedAt?.toISOString() ?? null,
     status: p.status,
     score: p.score,
     reviewNotes: p.reviewNotes,
