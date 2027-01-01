@@ -26,6 +26,9 @@
 *.pem
 client_secret*.json
 
+# dokumen legalitas mitra (data pribadi perusahaan)
+/storage/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

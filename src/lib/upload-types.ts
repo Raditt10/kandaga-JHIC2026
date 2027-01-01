@@ -20,5 +20,8 @@ export const VIDEO_EXT = new Map([
   ["video/x-msvideo", ".avi"],
 ])
 
+/** Untuk atribut `accept` pada dokumen legalitas mitra; isinya diperiksa di server. */
+export const ACCEPT_DOKUMEN = "application/pdf,image/jpeg,image/png"
+
 /** Untuk atribut `accept` pada input gambar. */
 export const ACCEPT_GAMBAR = [...IMAGE_EXT.keys()].join(",")

@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useState } from "react";
 import CompanyLayout from "@/components/company/CompanyLayout";
 import { useSession } from "next-auth/react";
+import { ACCEPT_DOKUMEN } from "@/lib/upload-types";
 import {
   Building2, Briefcase, FileText, ShieldCheck,
   CheckCircle2, AlertCircle, Loader2, Save, XCircle,
@@ -66,7 +67,8 @@ export default function ProfilPage() {
   // Form state
   const [namaPerusahaan, setNamaPerusahaan] = useState("");
   const [bidang, setBidang]                 = useState("");
-  const [dokumenUrl, setDokumenUrl]         = useState("");
+  const [dokumen, setDokumen]               = useState<File | null>(null);
+  const [inputKey, setInputKey]             = useState(0); // ganti key = kosongkan input berkas
   const [isDirty, setIsDirty]               = useState(false);
 
   const fetchProfil = useCallback(async () => {
@@ -79,7 +81,6 @@ export default function ProfilPage() {
       // Isi form dengan nilai awal dari DB
       setNamaPerusahaan(data.namaPerusahaan ?? "");
       setBidang(data.bidang ?? "");
-      setDokumenUrl(data.dokumenUrl ?? "");
     } catch { setError("Kesalahan koneksi."); }
     finally { setLoading(false); }
   }, []);
@@ -92,24 +93,26 @@ export default function ProfilPage() {
     const dirty =
       namaPerusahaan !== (profil.namaPerusahaan ?? "") ||
       bidang         !== (profil.bidang ?? "") ||
-      dokumenUrl     !== (profil.dokumenUrl ?? "");
+      dokumen        !== null;
     setIsDirty(dirty);
-  }, [namaPerusahaan, bidang, dokumenUrl, profil]);
+  }, [namaPerusahaan, bidang, dokumen, profil]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!namaPerusahaan.trim()) { setError("Nama perusahaan tidak boleh kosong."); return; }
     setError(""); setSuccess(""); setSaving(true);
     try {
-      const res  = await fetch("/api/company/profil", {
-        method:  "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ namaPerusahaan, bidang: bidang || null, dokumenUrl: dokumenUrl || null }),
-      });
+      const body = new FormData();
+      body.set("namaPerusahaan", namaPerusahaan);
+      body.set("bidang", bidang);
+      if (dokumen) body.set("dokumen", dokumen);
+      const res  = await fetch("/api/company/profil", { method: "PATCH", body });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Gagal menyimpan."); return; }
       setSuccess("Profil berhasil diperbarui.");
-      setProfil((p) => p ? { ...p, namaPerusahaan, bidang: bidang || null, dokumenUrl: dokumenUrl || null } : p);
+      setProfil((p) => p ? { ...p, namaPerusahaan, bidang: bidang || null, dokumenUrl: data.dokumenUrl } : p);
+      setDokumen(null);
+      setInputKey((k) => k + 1);
       setIsDirty(false);
     } catch { setError("Kesalahan koneksi."); }
     finally { setSaving(false); }
@@ -243,18 +246,19 @@ export default function ProfilPage() {
 
             {/* Dokumen legalitas */}
             <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5">
+              <label htmlFor="dokumen-legalitas" className="block text-sm font-semibold text-ink mb-1.5">
                 Dokumen Legalitas
-                <span className="ml-2 text-xs font-normal text-ink-300">(NIB / NPWP / SK — URL Google Drive / Dropbox)</span>
+                <span className="ml-2 text-xs font-normal text-ink-600">(NIB, NPWP, atau SK. PDF, JPG, atau PNG, maksimal 5 MB)</span>
               </label>
               <div className="relative">
                 <FileText className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-300" aria-hidden="true" />
                 <input
-                  type="url"
-                  value={dokumenUrl}
-                  onChange={(e) => setDokumenUrl(e.target.value)}
-                  placeholder="https://drive.google.com/..."
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-ink-150 text-sm bg-ink-100/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
+                  key={inputKey}
+                  id="dokumen-legalitas"
+                  type="file"
+                  accept={ACCEPT_DOKUMEN}
+                  onChange={(e) => setDokumen(e.target.files?.[0] ?? null)}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-ink-150 text-sm bg-ink-100/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-ink-700"
                 />
               </div>
               {profil?.dokumenUrl && (
@@ -262,7 +266,7 @@ export default function ProfilPage() {
                   Dokumen saat ini:{" "}
                   <a href={profil.dokumenUrl} target="_blank" rel="noopener noreferrer"
                     className="text-primary hover:text-primary-dark font-medium transition-colors">
-                    Lihat dokumen lama
+                    Lihat dokumen
                   </a>
                 </p>
               )}
@@ -286,7 +290,8 @@ export default function ProfilPage() {
                   onClick={() => {
                     setNamaPerusahaan(profil?.namaPerusahaan ?? "");
                     setBidang(profil?.bidang ?? "");
-                    setDokumenUrl(profil?.dokumenUrl ?? "");
+                    setDokumen(null);
+                    setInputKey((k) => k + 1);
                     setError(""); setSuccess("");
                   }}
                   className="text-sm font-semibold text-ink-600 hover:text-ink transition-colors"

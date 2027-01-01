@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { ACCEPT_DOKUMEN } from "@/lib/upload-types";
 import {
   Building2,
   User,
@@ -26,7 +27,6 @@ type FormState = {
   konfirmasiPass: string;
   namaPerusahaan: string;
   bidang: string;
-  dokumenUrl: string;
 };
 
 const INITIAL: FormState = {
@@ -36,7 +36,6 @@ const INITIAL: FormState = {
   konfirmasiPass: "",
   namaPerusahaan: "",
   bidang: "",
-  dokumenUrl: "",
 };
 
 const BIDANG_OPTIONS = [
@@ -53,6 +52,7 @@ const BIDANG_OPTIONS = [
 export default function DaftarMitraPage() {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(INITIAL);
+  const [dokumen, setDokumen] = useState<File | null>(null);
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -177,18 +177,15 @@ export default function DaftarMitraPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/mitra/daftar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          namaKontak: form.namaKontak,
-          email: form.email,
-          password: form.password,
-          namaPerusahaan: form.namaPerusahaan,
-          bidang: form.bidang || BIDANG_OPTIONS[0],
-          dokumenUrl: form.dokumenUrl || null,
-        }),
-      });
+      const body = new FormData();
+      body.set("namaKontak", form.namaKontak);
+      body.set("email", form.email);
+      body.set("password", form.password);
+      body.set("namaPerusahaan", form.namaPerusahaan);
+      body.set("bidang", form.bidang || BIDANG_OPTIONS[0]);
+      if (dokumen) body.set("dokumen", dokumen);
+
+      const res = await fetch("/api/mitra/daftar", { method: "POST", body });
 
       const data = await res.json();
 
@@ -479,18 +476,18 @@ export default function DaftarMitraPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-                    Tautan Profil / Legalitas (Opsional)
+                  <label htmlFor="dokumen-legalitas" className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    Dokumen Legalitas (Opsional)
                   </label>
                   <input
-                    type="url"
-                    value={form.dokumenUrl}
-                    onChange={update("dokumenUrl")}
-                    placeholder="https://perusahaan.co.id/profile atau link dokumen"
-                    className="w-full px-3.5 py-2.5 rounded-md border border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#a61743]/15 focus:border-[#a61743] transition bg-white"
+                    id="dokumen-legalitas"
+                    type="file"
+                    accept={ACCEPT_DOKUMEN}
+                    onChange={(e) => setDokumen(e.target.files?.[0] ?? null)}
+                    className="w-full px-3.5 py-2 rounded-md border border-zinc-200 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#a61743]/15 focus:border-[#a61743] transition bg-white file:mr-3 file:rounded file:border-0 file:bg-zinc-100 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-zinc-700"
                   />
-                  <p className="text-[11px] text-zinc-400 mt-1">
-                    Bisa berupa link website profil perusahaan atau dokumen pengenal.
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    NIB, NPWP, atau SK. PDF, JPG, atau PNG, maksimal 5 MB. Hanya dapat dibuka BKK dan admin sekolah.
                   </p>
                 </div>
 
