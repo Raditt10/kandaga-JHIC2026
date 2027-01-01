@@ -21,6 +21,8 @@ model Users {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name         String   @map("username")
   email        String   @unique @db.Citext
+  /// Alamat Google yang ditautkan; hanya diisi dari login Google, bukan ketikan pengguna
+  googleEmail  String?  @unique @map("google_email") @db.Citext
   passwordHash String   @map("password_hash")
   status       String   @default("aktif")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz

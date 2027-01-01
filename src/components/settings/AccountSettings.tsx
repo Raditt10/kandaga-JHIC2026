@@ -11,6 +11,7 @@
  */
 
 import React, { useEffect, useState } from "react"
+import { signIn } from "next-auth/react"
 import {
   AlertCircle,
   BellOff,
@@ -23,7 +24,6 @@ import {
   Monitor,
   Moon,
   Palette,
-  Sparkles,
   Sun,
   Trash2,
 } from "lucide-react"
@@ -31,6 +31,13 @@ import { THEME_OPTIONS, getStoredTheme, setThemeMode, type ThemeMode } from "@/l
 
 /** Kunci localStorage untuk preferensi notifikasi perangkat. */
 const NOTIF_STORAGE_KEY = "kandaga_notif_device"
+
+/** Hasil penautan Google, dikirim lewat `?google=` setelah kembali dari Google. */
+const HASIL_GOOGLE: Record<string, { ok: boolean; text: string }> = {
+  ok: { ok: true, text: "Akun Google berhasil ditautkan. Anda kini bisa masuk dengan tombol Google." },
+  dipakai: { ok: false, text: "Akun Google itu sudah dipakai pengguna Kandaga lain." },
+  gagal: { ok: false, text: "Gagal menautkan akun Google. Silakan coba lagi." },
+}
 
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -71,8 +78,6 @@ export default function AccountSettings() {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   // Form Tautan Akun Google
-  const [googleEmailInput, setGoogleEmailInput] = useState("")
-  const [isEditingGoogle, setIsEditingGoogle] = useState(false)
   const [simpanGoogle, setSimpanGoogle] = useState(false)
   const [pesanGoogle, setPesanGoogle] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -223,11 +228,6 @@ export default function AccountSettings() {
         setLoadError(data.error || "Gagal memuat data akun.")
       } else {
         setAkun(data.akun)
-        if (data.akun?.googleEmail) {
-          setGoogleEmailInput(data.akun.googleEmail)
-        } else if (data.akun?.email?.toLowerCase().endsWith("@gmail.com")) {
-          setGoogleEmailInput(data.akun.email)
-        }
       }
     } catch {
       setLoadError("Terjadi kesalahan koneksi saat memuat data akun.")
@@ -237,6 +237,13 @@ export default function AccountSettings() {
 
   useEffect(() => {
     muat()
+    const url = new URL(window.location.href)
+    const hasil = HASIL_GOOGLE[url.searchParams.get("google") ?? ""]
+    if (hasil) {
+      setPesanGoogle(hasil)
+      url.searchParams.delete("google")
+      window.history.replaceState(null, "", url)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -250,29 +257,23 @@ export default function AccountSettings() {
     return { ok: res.ok, data }
   }
 
-  const tautkanGoogle = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const tautkanGoogle = async () => {
     setPesanGoogle(null)
-    const trimmed = googleEmailInput.trim().toLowerCase()
-    if (!trimmed) {
-      setPesanGoogle({ ok: false, text: "Silakan masukkan alamat email Google Anda." })
+    setSimpanGoogle(true)
+    const { ok, data } = await kirim({ linkGoogle: true })
+    if (!ok) {
+      setSimpanGoogle(false)
+      setPesanGoogle({ ok: false, text: data.error || "Gagal menautkan akun Google." })
       return
     }
-    setSimpanGoogle(true)
-    const { ok, data } = await kirim({ googleEmail: trimmed })
-    setSimpanGoogle(false)
-    setPesanGoogle({ ok, text: ok ? data.pesan : data.error || "Gagal menautkan akun Google." })
-    if (ok) {
-      setIsEditingGoogle(false)
-      muat()
-    }
+    await signIn("google", undefined, { prompt: "select_account" })
   }
 
   const putuskanGoogle = async () => {
     if (
       typeof window !== "undefined" &&
       !window.confirm(
-        "Apakah Anda yakin ingin memutuskan tautan akun Google ini? Anda tidak akan bisa masuk menggunakan tombol Google dengan akun ini sampai ditautkan kembali."
+        "Putuskan tautan akun Google ini? Tombol Google tidak akan lagi membuka akun ini, kecuali alamatnya sama dengan email akun Anda."
       )
     ) {
       return
@@ -282,11 +283,7 @@ export default function AccountSettings() {
     const { ok, data } = await kirim({ unlinkGoogle: true })
     setSimpanGoogle(false)
     setPesanGoogle({ ok, text: ok ? data.pesan : data.error || "Gagal memutuskan tautan akun Google." })
-    if (ok) {
-      setIsEditingGoogle(false)
-      setGoogleEmailInput("")
-      muat()
-    }
+    if (ok) muat()
   }
 
   const ubahPassword = async (e: React.FormEvent) => {
@@ -511,10 +508,23 @@ export default function AccountSettings() {
         </div>
 
         <p className="text-xs text-ink-600 leading-relaxed">
-          Tautkan akun ini dengan akun Google (Gmail) yang Anda pakai. Setelah ditautkan, Anda bisa langsung masuk melalui tombol <strong>&ldquo;Lanjutkan dengan Google&rdquo;</strong> di halaman login tanpa perlu memasukkan password manual.
+          Tautkan akun ini dengan akun Google yang Anda pakai. Anda akan diminta masuk ke Google untuk memastikan akun itu milik Anda. Setelah ditautkan, Anda bisa langsung masuk melalui tombol <strong>&ldquo;Lanjutkan dengan Google&rdquo;</strong> di halaman login tanpa perlu memasukkan password manual.
         </p>
 
-        {akun?.googleEmail && !isEditingGoogle ? (
+        {pesanGoogle && (
+          <div
+            role="status"
+            className={`p-3 rounded-xl text-xs font-semibold border ${
+              pesanGoogle.ok
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-rose-50 border-rose-200 text-rose-700"
+            }`}
+          >
+            {pesanGoogle.text}
+          </div>
+        )}
+
+        {akun?.googleEmail ? (
           <div className="p-4 rounded-xl bg-ink-100/60 border border-ink-150 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-white border border-ink-150 flex items-center justify-center shadow-2xs shrink-0">
@@ -532,12 +542,9 @@ export default function AccountSettings() {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  setIsEditingGoogle(true)
-                  setGoogleEmailInput(akun.googleEmail || "")
-                  setPesanGoogle(null)
-                }}
-                className="px-3.5 py-2 rounded-xl border border-ink-150 bg-white hover:bg-ink-100 text-ink text-xs font-semibold transition cursor-pointer"
+                onClick={tautkanGoogle}
+                disabled={simpanGoogle}
+                className="px-3.5 py-2 rounded-xl border border-ink-150 bg-white hover:bg-ink-100 text-ink text-xs font-semibold transition cursor-pointer disabled:opacity-60"
               >
                 Ganti Akun
               </button>
@@ -557,83 +564,19 @@ export default function AccountSettings() {
             </div>
           </div>
         ) : (
-          <form onSubmit={tautkanGoogle} className="space-y-3.5">
-            <div>
-              <label htmlFor="google-email-input" className={label}>
-                Akun Google yang Dipakai (Gmail)
-              </label>
-              <div className="relative">
-                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <GoogleIcon className="w-4 h-4" />
-                </div>
-                <input
-                  id="google-email-input"
-                  type="email"
-                  value={googleEmailInput}
-                  onChange={(e) => setGoogleEmailInput(e.target.value)}
-                  className={`${input} pl-10`}
-                  placeholder="masukkan.email@gmail.com"
-                  required
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mt-1.5">
-                <p className="text-[11px] text-ink-600">
-                  Masukkan email akun Google yang Anda pakai agar akun ini terhubung langsung.
-                </p>
-                {akun?.email && akun.email !== googleEmailInput && (
-                  <button
-                    type="button"
-                    onClick={() => setGoogleEmailInput(akun.email)}
-                    className="text-[11px] text-primary hover:underline font-semibold cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    Gunakan email akun ({akun.email})
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {pesanGoogle && (
-              <div
-                className={`p-3 rounded-xl text-xs font-semibold border ${
-                  pesanGoogle.ok
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                    : "bg-rose-50 border-rose-200 text-rose-700"
-                }`}
-              >
-                {pesanGoogle.text}
-              </div>
+          <button
+            type="button"
+            onClick={tautkanGoogle}
+            disabled={simpanGoogle}
+            className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
+          >
+            {simpanGoogle ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
             )}
-
-            <div className="flex items-center justify-between pt-1">
-              {isEditingGoogle ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsEditingGoogle(false)
-                    setPesanGoogle(null)
-                  }}
-                  className="text-xs text-ink-600 hover:text-ink font-semibold cursor-pointer"
-                >
-                  Batal
-                </button>
-              ) : (
-                <div />
-              )}
-              <button
-                type="submit"
-                disabled={simpanGoogle || !googleEmailInput.trim()}
-                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition cursor-pointer disabled:opacity-60 inline-flex items-center gap-2"
-              >
-                {simpanGoogle ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                {akun?.googleEmail ? "Perbarui Tautan Google" : "Tautkan Akun Google"}
-              </button>
-            </div>
-          </form>
+            Tautkan Akun Google
+          </button>
         )}
       </div>
 

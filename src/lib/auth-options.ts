@@ -13,13 +13,45 @@
  *   - src/app/api/student/projects/[id]/route.ts
  */
 
-import { NextAuthOptions } from "next-auth"
-import GoogleProvider from "next-auth/providers/google"
+import { cookies } from "next/headers"
+import { NextAuthOptions, getServerSession } from "next-auth"
+import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google"
 import GithubProvider from "next-auth/providers/github"
 import CredentialsProvider from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import prisma from "@/lib/prisma"
-import { normalizeRole } from "@/lib/auth"
+import { getDashboardUrl, normalizeRole } from "@/lib/auth"
+import { audit } from "@/lib/activity"
+
+/**
+ * Penanda "login Google berikutnya untuk menautkan, bukan untuk masuk". Isinya id
+ * pengguna yang menekan tombol Tautkan, supaya penanda yang tertinggal di komputer
+ * bersama tidak menautkan Google orang berikutnya ke akun itu.
+ */
+export const GOOGLE_LINK_COOKIE = { name: "kandaga_tautkan_google", path: "/api/auth" }
+
+async function tautkanGoogle(userId: string, email: string): Promise<"ok" | "dipakai" | "gagal"> {
+  try {
+    const dipakai = await prisma.users.findFirst({
+      where: { id: { not: userId }, OR: [{ email }, { googleEmail: email }] },
+      select: { id: true },
+    })
+    if (dipakai) return "dipakai"
+
+    await prisma.users.update({ where: { id: userId }, data: { googleEmail: email } })
+    await audit({
+      userId,
+      action: "akun.tautkan_google",
+      entity: "users",
+      entityId: userId,
+      data: { googleEmail: email },
+    })
+    return "ok"
+  } catch (error) {
+    console.error("[tautkanGoogle]", error)
+    return "gagal"
+  }
+}
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET || "kandaga-dev-secret-2026",
@@ -100,6 +132,28 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true
+
+      // Alamat Google menentukan akun mana yang dibuka, jadi harus sudah terverifikasi.
+      const google = profile as GoogleProfile
+      if (!google.email || !google.email_verified) return false
+
+      const jar = await cookies()
+      const userId = jar.get(GOOGLE_LINK_COOKIE.name)?.value
+      if (!userId) return true
+      jar.delete(GOOGLE_LINK_COOKIE)
+
+      const session = await getServerSession(authOptions)
+      if (session?.user?.id !== userId) return true
+
+      // Mengembalikan URL membuat NextAuth tidak mengganti sesi yang sedang aktif.
+      const hasil = await tautkanGoogle(userId, google.email.toLowerCase())
+      const role = normalizeRole(String(session.user.role))
+      const halaman = role === "student" || role === "teacher" ? "?tab=pengaturan&" : "/pengaturan?"
+      return `${getDashboardUrl(role)}${halaman}google=${hasil}`
+    },
+
     // Simpan id, role, username & status verifikasi ke JWT saat login
     async jwt({ token, user, account }) {
       const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
@@ -109,65 +163,34 @@ export const authOptions: NextAuthOptions = {
 
         if ((account?.provider === "google" || account?.provider === "github") && userEmail) {
           try {
-            let dbUser: { id: string; role: string; email: string; name: string; status: string } | null = null
+            const select = { id: true, role: true, email: true, name: true } as const
+            const isGoogle = account.provider === "google"
 
-            // Coba query dengan google_email jika provider Google
-            if (account.provider === "google") {
-              try {
-                const existingUsers = await prisma.$queryRaw<Array<{
-                  id: string
-                  role: string
-                  email: string
-                  name: string
-                  status: string
-                  google_email: string | null
-                }>>`
-                  SELECT id, role, email, username as name, status, google_email
-                  FROM users
-                  WHERE email = ${userEmail}::citext OR google_email = ${userEmail}
-                  LIMIT 1
-                `
-                if (existingUsers && existingUsers.length > 0) {
-                  dbUser = existingUsers[0]
-                }
-              } catch {
-                // Abaikan jika kolom google_email belum ada di database
-              }
-            }
+            // Tautan Google didahulukan: itu dibuktikan lewat Google, sedangkan `email`
+            // hanya diketik saat mendaftar.
+            let dbUser =
+              (isGoogle
+                ? await prisma.users.findUnique({ where: { googleEmail: userEmail }, select })
+                : null) ?? (await prisma.users.findUnique({ where: { email: userEmail }, select }))
 
-            // Fallback cari via Prisma standar berdasarkan email
             if (!dbUser) {
-              const found = await prisma.users.findFirst({
-                where: { email: userEmail },
-                select: { id: true, role: true, email: true, name: true, status: true },
-              })
-              if (found) dbUser = found
-            }
-
-            // Jika belum ada akun, buat akun baru
-            if (!dbUser) {
-              const created = await prisma.users.create({
+              dbUser = await prisma.users.create({
                 data: {
                   name: user.name || userEmail.split("@")[0],
                   email: userEmail,
+                  googleEmail: isGoogle ? userEmail : null,
                   passwordHash: "",
                   role: "Student",
                   status: "aktif",
                 },
-                select: { id: true, role: true, email: true, name: true, status: true },
+                select,
               })
-              dbUser = created
-            }
-
-            // Update google_email jika kolom tersedia
-            if (account.provider === "google") {
-              try {
-                await prisma.$executeRaw`
-                  UPDATE users SET google_email = ${userEmail} WHERE id = ${dbUser.id}::uuid
-                `
-              } catch {
-                // Abaikan jika kolom google_email belum ada di database
-              }
+            } else if (isGoogle) {
+              // Hanya mengisi yang kosong, supaya tautan pilihan pengguna tidak tertimpa.
+              await prisma.users.updateMany({
+                where: { id: dbUser.id, googleEmail: null },
+                data: { googleEmail: userEmail },
+              })
             }
 
             token.id = dbUser.id
