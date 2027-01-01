@@ -30,6 +30,7 @@ interface ProjectDetail {
   title: string
   tagline: string
   description: string
+  bludNotes: string | null
   solutionHighlights: string[]
   major: MajorSlug
   majorLabel: string
@@ -377,6 +378,12 @@ export default async function ProjectDetailPage({ params }: Props) {
                             <p className="text-sm text-amber-700 mt-0.5">
                               Estimasi harga:{" "}
                               <span className="font-semibold">Rp {bludEstimasi}</span>
+                            </p>
+                          )}
+                          {project.bludNotes && (
+                            <p className="text-sm text-amber-700 mt-0.5">
+                              Catatan kesiapan produksi:{" "}
+                              <span className="font-semibold">{project.bludNotes}</span>
                             </p>
                           )}
                           <p className="text-sm text-amber-600/80 mt-2 leading-relaxed">

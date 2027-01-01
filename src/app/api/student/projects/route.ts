@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/api-auth";
+import { notifyGuruPengajuan } from "@/lib/teacher-scope";
+import { bacaInputKarya } from "@/lib/project-input";
 import type { ProjectType } from "@prisma/client";
 
 function mapMajorToProjectType(major: string): ProjectType {
@@ -84,7 +86,7 @@ function mapDatabaseProject(p: any) {
   return {
     id: p.id,
     title: p.title,
-    tagline: p.description ? p.description.slice(0, 110) + "..." : "Karya tugas akhir siswa SMKN 13 Bandung.",
+    tagline: p.tagline || (p.description ? p.description.slice(0, 110) + "..." : "Karya tugas akhir siswa SMKN 13 Bandung."),
     description: p.description || "",
     solutionHighlights: (p.mainFeatures || []).map((f: any) => f.feature),
     major: slug,
@@ -192,6 +194,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Judul karya wajib diisi" }, { status: 400 });
     }
 
+    const input = bacaInputKarya(body);
+    if (input.error) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
+    }
+
     const studentId = auth.userId;
     const majorSlug = body.major || "rpl";
     const projectType = mapMajorToProjectType(majorSlug);
@@ -200,9 +207,8 @@ export async function POST(req: NextRequest) {
     await ensureStudentProfile(studentId, majorSlug);
 
     // 2. Persiapkan media (cover & galeri tambahan)
-    const rawGallery: string[] = Array.isArray(body.galleryImages) ? body.galleryImages : [];
-    const coverUrl = body.coverImage || rawGallery[0] || "/images/preview-rpl.jpg";
-    const allMediaUrls = Array.from(new Set([coverUrl, ...rawGallery].filter(Boolean)));
+    const coverUrl = input.images[0] || "/images/preview-rpl.jpg";
+    const allMediaUrls = input.images.length > 0 ? input.images : [coverUrl];
 
     // 3. Persiapkan tools
     const toolNames: string[] = Array.isArray(body.tools)
@@ -266,7 +272,9 @@ export async function POST(req: NextRequest) {
         studentId,
         ...(validAdvisorId ? { advisorId: validAdvisorId } : {}),
         title: body.title.trim(),
+        tagline: input.tagline,
         description: body.description?.trim() || "",
+        bludNotes: input.bludNotes,
         type: projectType,
         year: Number(body.year) || new Date().getFullYear(),
         status: body.isPrivate ? "private" : "pending",
@@ -302,6 +310,10 @@ export async function POST(req: NextRequest) {
         advisor: { include: { user: true } },
       },
     });
+
+    if (created.status === "pending") {
+      await notifyGuruPengajuan(created, created.student.user.name);
+    }
 
     const mapped = mapDatabaseProject(created);
 

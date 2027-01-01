@@ -61,7 +61,6 @@ export default function RegisterPage() {
           username: username.trim(),
           email: email.trim(),
           password: password.trim(),
-          role: role,
         }),
       })
 

@@ -20,6 +20,7 @@ import React, { useState, use, useEffect, useCallback } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import AdminLayout from "@/components/admin/AdminLayout"
+import ExtraImages from "@/components/ui/ExtraImages"
 import {
   ArrowLeft,
   CheckCircle2,
@@ -60,6 +61,9 @@ interface AdminProject {
   score: number | null
   reviewNotes: string | null
   coverImage: string | null
+  extraImages: string[]
+  tagline: string | null
+  bludNotes: string | null
   techStack: string[]
 }
 
@@ -342,6 +346,8 @@ export default function AdminDetailModerasiPage({ params }: PageProps) {
                 </div>
               </div>
 
+              <ExtraImages images={project.extraImages} title={project.title} />
+
               <div className="flex items-center justify-between p-3 rounded-2xl bg-ink-100 border border-ink-150 text-xs">
                 <div className="flex items-center gap-1.5 text-ink-600">
                   <Calendar className="w-3.5 h-3.5 text-ink-300" />
@@ -386,6 +392,10 @@ export default function AdminDetailModerasiPage({ params }: PageProps) {
                   Kompetensi Keahlian {project.category}
                 </span>
                 <h2 className="text-lg sm:text-xl font-bold text-ink leading-snug">{project.title}</h2>
+                {project.tagline && <p className="text-sm text-ink-600 mt-1">{project.tagline}</p>}
+                {project.bludNotes && (
+                  <p className="text-xs text-ink-600 mt-1">Catatan kesiapan produksi (BLUD): {project.bludNotes}</p>
+                )}
               </div>
 
               <div className="pt-2 space-y-2">

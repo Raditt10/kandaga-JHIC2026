@@ -14,7 +14,7 @@ import prisma from "@/lib/prisma"
 
 export type NotificationInput = {
   userId: string | null | undefined
-  /** Kelompok notifikasi: "karya" | "kontak" | "verifikasi" | "sistem" */
+  /** Kelompok notifikasi: "karya" | "kontak" | "lowongan" | "verifikasi" | "sistem" */
   type: string
   title: string
   content: string
@@ -36,6 +36,19 @@ export async function notify(input: NotificationInput | NotificationInput[]): Pr
     })
   } catch (error) {
     console.error("[notify] gagal menyimpan notifikasi:", error)
+  }
+}
+
+/** Kirim notifikasi yang sama ke semua petugas BKK yang aktif. */
+export async function notifyBkk(input: Omit<NotificationInput, "userId">): Promise<void> {
+  try {
+    const petugas = await prisma.users.findMany({
+      where: { role: "BKK", status: "aktif" },
+      select: { id: true },
+    })
+    await notify(petugas.map((p) => ({ ...input, userId: p.id })))
+  } catch (error) {
+    console.error("[notifyBkk] gagal memuat petugas BKK:", error)
   }
 }
 

@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireStudent } from "@/lib/api-auth";
 import { audit } from "@/lib/activity";
+import { notifyGuruPengajuan } from "@/lib/teacher-scope";
+import { bacaInputKarya } from "@/lib/project-input";
 import type { ProjectType } from "@prisma/client";
+
+// alurKarya.md §5: karya terverifikasi terkunci permanen dari sisi siswa.
+const APPROVED_LOCKED =
+  "Karya yang sudah disetujui terkunci dan tidak bisa diubah. Unggah sebagai karya baru jika ingin memperbaruinya.";
 
 function mapMajorToProjectType(major: string): ProjectType {
   const m = (major || "").toLowerCase().trim();
@@ -26,7 +32,9 @@ function mapDatabaseProject(p: any) {
   return {
     id: p.id,
     title: p.title,
-    tagline: p.description ? p.description.slice(0, 110) + "..." : "Karya tugas akhir siswa SMKN 13 Bandung.",
+    // Nilai asli, bukan potongan deskripsi: formulir edit menyimpan balik isi kolom ini.
+    tagline: p.tagline || "",
+    bludNotes: p.bludNotes || "",
     description: p.description || "",
     solutionHighlights: (p.mainFeatures || []).map((f: any) => f.feature),
     major: slug,
@@ -142,6 +150,10 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       return NextResponse.json({ error: "Karya ini bukan milik Anda" }, { status: 403 });
     }
 
+    if (existing.status === "approved") {
+      return NextResponse.json({ error: APPROVED_LOCKED }, { status: 403 });
+    }
+
     // Toggle atau gunakan nilai eksplisit
     const newIsPrivate =
       typeof body.isPrivate === "boolean" ? body.isPrivate : !existing.isPrivate;
@@ -160,6 +172,11 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         advisor: { include: { user: true } },
       },
     });
+
+    // Hanya saat baru masuk antrean; menyunting karya yang sudah pending tidak mengirim ulang.
+    if (updated.status === "pending" && existing.status !== "pending") {
+      await notifyGuruPengajuan(updated, updated.student.user.name, existing.status !== "private");
+    }
 
     const mapped = mapDatabaseProject(updated);
     return NextResponse.json({ success: true, project: mapped }, { status: 200 });
@@ -189,7 +206,16 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       return NextResponse.json({ error: "Karya ini bukan milik Anda" }, { status: 403 });
     }
 
-    const updateData: any = {};
+    if (existing.status === "approved") {
+      return NextResponse.json({ error: APPROVED_LOCKED }, { status: 403 });
+    }
+
+    const input = bacaInputKarya(body);
+    if (input.error) {
+      return NextResponse.json({ error: input.error }, { status: 400 });
+    }
+
+    const updateData: any = { tagline: input.tagline, bludNotes: input.bludNotes };
 
     if (body.title && typeof body.title === "string") {
       updateData.title = body.title.trim();
@@ -207,7 +233,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       updateData.isPrivate = body.isPrivate;
       if (body.isPrivate) {
         updateData.status = "private";
-      } else if (existing.status === "private" || existing.status === "draft") {
+      } else {
+        // Edit = ajukan ulang (alurKarya.md §5): revisi/rejected kembali ke antrean guru.
         updateData.status = "pending";
       }
     }
@@ -228,9 +255,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     // Perbarui relasi media jika diberikan
     if (Array.isArray(body.galleryImages)) {
       await prisma.projectsMedia.deleteMany({ where: { projectId: id } });
-      const allUrls = Array.from(new Set([body.coverImage, ...body.galleryImages].filter(Boolean)));
       await prisma.projectsMedia.createMany({
-        data: allUrls.map((url: string, index: number) => ({
+        data: input.images.map((url, index) => ({
           projectId: id,
           url,
           type: "photo",
@@ -314,6 +340,11 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       await invalidateGalleryCache();
     } catch (cacheErr) {
       console.warn("Cache invalidation error:", cacheErr);
+    }
+
+    // Hanya saat baru masuk antrean; menyunting karya yang sudah pending tidak mengirim ulang.
+    if (updated.status === "pending" && existing.status !== "pending") {
+      await notifyGuruPengajuan(updated, updated.student.user.name, existing.status !== "private");
     }
 
     const mapped = mapDatabaseProject(updated);

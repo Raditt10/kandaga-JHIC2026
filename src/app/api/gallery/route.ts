@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
         select: {
           id: true,
           title: true,
+          tagline: true,
           description: true,
           type: true,
           year: true,
@@ -92,9 +93,9 @@ export async function GET(req: NextRequest) {
       return {
         id: p.id,
         title: p.title,
-        tagline: p.description
+        tagline: p.tagline || (p.description
           ? p.description.slice(0, 110) + "..."
-          : "Karya tugas akhir siswa SMKN 13 Bandung.",
+          : "Karya tugas akhir siswa SMKN 13 Bandung."),
         description: p.description || "",
         solutionHighlights: [],
         major: typeSlug as "rpl" | "tkj" | "analis-kimia",

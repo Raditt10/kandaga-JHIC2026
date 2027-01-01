@@ -10,14 +10,16 @@
  *
  * Daftar menu diselaraskan dengan hasil merge branch `admin-section`:
  * halaman Audit Log dihapus di sana dan digantikan halaman Pengaturan,
- * ditambah Trend Karya, BLUD, dan Pendaftaran Mitra.
+ * ditambah Trend Karya dan Pendaftaran Mitra.
+ *
+ * Halaman BLUD dan tab "Pengaturan Sistem" sengaja tidak ditautkan: isinya
+ * masih data contoh dan tombol simpannya belum menyimpan apa pun.
  */
 
 import React, { createContext, useContext } from "react"
 import {
   Briefcase,
   FileCheck2,
-  Landmark,
   LayoutDashboard,
   Settings,
   TrendingUp,
@@ -61,12 +63,6 @@ export default function AdminLayout({
       icon: TrendingUp,
     },
     {
-      key: "blud",
-      label: "BLUD",
-      href: "/admin/blud",
-      icon: Landmark,
-    },
-    {
       key: "bkk",
       label: "BKK & Mitra",
       href: "/admin/bkk",
@@ -84,7 +80,7 @@ export default function AdminLayout({
     {
       key: "pengaturan",
       label: "Pengaturan",
-      href: "/admin/pengaturan?tab=sistem",
+      href: "/admin/pengaturan?tab=akun",
       icon: Settings,
     },
   ]

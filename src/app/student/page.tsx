@@ -45,7 +45,7 @@ export interface StudentProject {
   category: string
   techStack: string[]
   views: number
-  status: "verified" | "review" | "revisi" | "draft" | string
+  status: "verified" | "review" | "revisi" | "rejected" | "draft" | string
   mentor: string
   submittedAt: string
   verifiedAt: string | null
@@ -61,12 +61,13 @@ export interface StudentProject {
 // sehingga kartu statistik dan daftar "Karya Saya" tidak mencerminkan isi
 // database. Sekarang datanya diambil dari GET /api/student/projects.
 //
-// Database memakai status: pending | approved | revisi | private.
-// UI ini memakai istilah: verified | review | draft.
-const STATUS_UI: Record<string, "verified" | "review" | "revisi" | "draft"> = {
+// Database memakai status: pending | approved | revisi | rejected | private.
+// UI ini memakai istilah: verified | review | revisi | rejected | draft.
+const STATUS_UI: Record<string, "verified" | "review" | "revisi" | "rejected" | "draft"> = {
   approved: "verified",
   pending:  "review",
   revisi:   "revisi",
+  rejected: "rejected",
   private:  "draft",
 }
 
@@ -99,6 +100,13 @@ type LowonganItem = {
   statusLabel: string
   deadline: string | null
   description: string | null
+  application: { status: string; bkkNotes: string | null } | null
+}
+
+const LAMARAN_UI: Record<string, { label: string; color: string }> = {
+  terkirim:   { label: "Menunggu BKK",                color: "bg-amber-50 text-amber-700 border-amber-200" },
+  diteruskan: { label: "Diteruskan ke perusahaan",    color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  ditolak:    { label: "Tidak diteruskan",            color: "bg-rose-50 text-rose-700 border-rose-200" },
 }
 
 function dariApi(p: ApiProject): StudentProject {
@@ -213,6 +221,38 @@ function StudentDashboardContent() {
   // ── Lowongan magang dari database ─────────────────────────────────────────
   const [lowongan, setLowongan] = useState<LowonganItem[]>([])
   const [memuatLowongan, setMemuatLowongan] = useState(true)
+  const [lamarId, setLamarId] = useState<string | null>(null)
+  const [pesanLamaran, setPesanLamaran] = useState("")
+  const [mengirimLamaran, setMengirimLamaran] = useState(false)
+  const [galatLamaran, setGalatLamaran] = useState<string | null>(null)
+
+  const bukaFormLamaran = (id: string | null) => {
+    setLamarId(id)
+    setPesanLamaran("")
+    setGalatLamaran(null)
+  }
+
+  const kirimLamaran = async (id: string) => {
+    setMengirimLamaran(true)
+    setGalatLamaran(null)
+    try {
+      const res = await fetch("/api/student/lowongan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, message: pesanLamaran }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Gagal mengirim lamaran.")
+      setLowongan((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, application: { status: "terkirim", bkkNotes: null } } : l))
+      )
+      bukaFormLamaran(null)
+    } catch (err) {
+      setGalatLamaran(err instanceof Error ? err.message : "Gagal mengirim lamaran.")
+    } finally {
+      setMengirimLamaran(false)
+    }
+  }
 
   // ── Permintaan kontak yang diteruskan BKK ke siswa ────────────────────────
   type KontakItem = {
@@ -721,6 +761,8 @@ function StudentDashboardContent() {
                             ? "bg-emerald-100 text-emerald-800"
                             : item.status === "revisi"
                             ? "bg-blue-100 text-blue-800"
+                            : item.status === "rejected"
+                            ? "bg-rose-100 text-rose-800"
                             : "bg-amber-100 text-amber-800"
                         }`}
                       >
@@ -728,6 +770,8 @@ function StudentDashboardContent() {
                           ? "Terverifikasi"
                           : item.status === "revisi"
                           ? "Perlu Revisi"
+                          : item.status === "rejected"
+                          ? "Ditolak"
                           : "Review Pembimbing"}
                       </span>
                     </div>
@@ -882,6 +926,11 @@ function StudentDashboardContent() {
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-[11px] font-bold">
                             <AlertCircle className="w-3 h-3" />
                             <span>Perlu Revisi</span>
+                          </span>
+                        ) : project.status === "rejected" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-full text-[11px] font-bold">
+                            <AlertCircle className="w-3 h-3" />
+                            <span>Ditolak</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[11px] font-bold">
@@ -1073,7 +1122,7 @@ function StudentDashboardContent() {
                         Target: {m.majorTarget}
                       </span>
                       <span className={`text-xs font-semibold font-mono ${
-                        m.status === "terbatas" ? "text-amber-600" : "text-emerald-600"
+                        m.status === "tutup" ? "text-ink-400" : m.status === "terbatas" ? "text-amber-600" : "text-emerald-600"
                       }`}>
                         {m.statusLabel}
                       </span>
@@ -1093,13 +1142,69 @@ function StudentDashboardContent() {
                     <span className="text-[11px] text-ink-300">
                       {m.deadline ? `Batas: ${m.deadline}` : "Deadline belum ditentukan"}
                     </span>
-                    <a
-                      href="#footer"
-                      className="px-3.5 py-1.5 bg-ink hover:bg-black text-white text-xs font-bold rounded-xl transition cursor-pointer"
-                    >
-                      Ajukan via BKK
-                    </a>
+                    {m.application ? (
+                      <span className={`px-2.5 py-1 rounded-full border text-[11px] font-bold ${LAMARAN_UI[m.application.status]?.color ?? ""}`}>
+                        {LAMARAN_UI[m.application.status]?.label ?? m.application.status}
+                      </span>
+                    ) : lamarId !== m.id ? (
+                      <button
+                        type="button"
+                        onClick={() => bukaFormLamaran(m.id)}
+                        className="px-3.5 py-1.5 bg-ink hover:bg-black text-white text-xs font-bold rounded-xl transition cursor-pointer"
+                      >
+                        Ajukan via BKK
+                      </button>
+                    ) : null}
                   </div>
+
+                  {m.application?.bkkNotes && (
+                    <div className="p-2 rounded-lg bg-blue-50 border border-blue-100 text-[11px] text-blue-800">
+                      <span className="font-bold">Catatan BKK:</span> {m.application.bkkNotes}
+                    </div>
+                  )}
+
+                  {lamarId === m.id && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        kirimLamaran(m.id)
+                      }}
+                      className="space-y-2"
+                    >
+                      <label htmlFor={`pesan-${m.id}`} className="block text-xs font-bold text-ink">
+                        Pesan untuk BKK (opsional)
+                      </label>
+                      <textarea
+                        id={`pesan-${m.id}`}
+                        value={pesanLamaran}
+                        onChange={(e) => setPesanLamaran(e.target.value)}
+                        maxLength={1000}
+                        rows={3}
+                        placeholder="Alasan tertarik atau pengalaman yang relevan"
+                        className="w-full px-3 py-2 rounded-xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-xs outline-hidden bg-white transition resize-none"
+                      />
+                      {galatLamaran && (
+                        <p role="alert" className="text-[11px] font-semibold text-rose-700">{galatLamaran}</p>
+                      )}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => bukaFormLamaran(null)}
+                          disabled={mengirimLamaran}
+                          className="px-3.5 py-1.5 rounded-xl border border-ink-150 text-ink-700 hover:bg-ink-50 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={mengirimLamaran}
+                          className="px-3.5 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-60"
+                        >
+                          {mengirimLamaran ? "Mengirim..." : "Kirim Lamaran"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               ))}
             </div>

@@ -17,6 +17,15 @@ import { requireRole } from "@/lib/api-auth"
 const VALID_STATUS = ["buka", "terbatas", "tutup"]
 const VALID_MAJOR = ["RPL", "TKJ", "KA", "Semua"]
 
+/** "YYYY-MM-DD" → akhir hari itu (WIB), supaya lowongan masih terbuka sepanjang hari terakhirnya. */
+function parseDeadline(value: unknown): Date | null | "invalid" {
+  if (typeof value !== "string" || !value) return null
+  const date = new Date(`${value}T23:59:59+07:00`)
+  return Number.isNaN(date.getTime()) ? "invalid" : date
+}
+
+const DEADLINE_ERROR = "Batas pendaftaran harus berupa tanggal yang valid (YYYY-MM-DD)."
+
 // ─── GET ─────────────────────────────────────────────────────────────────────
 
 export async function GET(_req: NextRequest) {
@@ -40,6 +49,25 @@ export async function GET(_req: NextRequest) {
         createdAt: true,
         updatedAt: true,
         creator: { select: { name: true } },
+        applications: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            message: true,
+            status: true,
+            bkkNotes: true,
+            createdAt: true,
+            student: {
+              select: {
+                userId: true,
+                nis: true,
+                class: true,
+                major: { select: { name: true } },
+                user: { select: { name: true, email: true } },
+              },
+            },
+          },
+        },
       },
     })
 
@@ -87,10 +115,10 @@ export async function POST(req: NextRequest) {
         ? body.status
         : "buka"
 
-    const deadline =
-      typeof body.deadline === "string" && body.deadline
-        ? new Date(body.deadline)
-        : null
+    const deadline = parseDeadline(body.deadline)
+    if (deadline === "invalid") {
+      return NextResponse.json({ error: DEADLINE_ERROR }, { status: 400 })
+    }
 
     const posting = await prisma.internshipPostings.create({
       data: {
@@ -147,7 +175,10 @@ export async function PATCH(req: NextRequest) {
     if (typeof body.quota === "string") data.quota = body.quota.trim() || null
     if (typeof body.description === "string") data.description = body.description.trim() || null
     if (typeof body.deadline === "string") {
-      data.deadline = body.deadline ? new Date(body.deadline) : null
+      data.deadline = parseDeadline(body.deadline)
+      if (data.deadline === "invalid") {
+        return NextResponse.json({ error: DEADLINE_ERROR }, { status: 400 })
+      }
     }
 
     if (Object.keys(data).length === 0) {
@@ -175,9 +206,18 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Parameter 'id' wajib ada." }, { status: 400 })
     }
 
-    const exists = await prisma.internshipPostings.findUnique({ where: { id }, select: { id: true } })
+    const exists = await prisma.internshipPostings.findUnique({
+      where: { id },
+      select: { _count: { select: { applications: true } } },
+    })
     if (!exists) {
       return NextResponse.json({ error: "Lowongan tidak ditemukan." }, { status: 404 })
+    }
+    if (exists._count.applications > 0) {
+      return NextResponse.json(
+        { error: "Lowongan ini sudah punya pelamar. Ubah statusnya menjadi Tutup agar riwayat lamaran tetap tersimpan." },
+        { status: 409 }
+      )
     }
 
     await prisma.internshipPostings.delete({ where: { id } })

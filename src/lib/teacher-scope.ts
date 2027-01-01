@@ -10,6 +10,7 @@
  */
 
 import prisma from "@/lib/prisma"
+import { notify } from "@/lib/activity"
 import type { ProjectType } from "@prisma/client"
 
 /** Nama jurusan di tabel `majors` → nilai enum ProjectType. */
@@ -43,10 +44,49 @@ export async function resolveTeacherScope(userId: string): Promise<TeacherScope>
   }
 }
 
+/**
+ * Beri tahu guru bahwa ada karya yang masuk antrean kurasi.
+ *
+ * Tujuannya guru pembimbing karya itu. Kalau pembimbing kosong, nonaktif, atau
+ * beda jurusan (tidak berwenang mengurasi), semua guru di jurusannya diberi tahu.
+ */
+export async function notifyGuruPengajuan(
+  project: { title: string; type: ProjectType; advisorId: string | null },
+  namaSiswa: string,
+  ulang = false
+): Promise<void> {
+  try {
+    const guru = await prisma.teacher.findMany({
+      where: {
+        user: { status: "aktif", role: "Teacher" },
+        major: {
+          name: {
+            in: Object.keys(MAJOR_TO_PROJECT_TYPE).filter((m) => MAJOR_TO_PROJECT_TYPE[m] === project.type),
+          },
+        },
+      },
+      select: { userId: true },
+    })
+    const pembimbing = guru.filter((g) => g.userId === project.advisorId)
+    await notify(
+      (pembimbing.length > 0 ? pembimbing : guru).map((g) => ({
+        userId: g.userId,
+        type: "karya",
+        title: ulang ? "Karya diajukan ulang" : "Karya baru menunggu kurasi",
+        content: `${namaSiswa} ${ulang ? "mengajukan ulang" : "mengajukan"} "${project.title}". Tinjau di antrean kurasi.`,
+      }))
+    )
+  } catch (error) {
+    console.error("[notifyGuruPengajuan]", error)
+  }
+}
+
 type ProjectWithRelations = {
   id: string
   title: string
+  tagline: string | null
   description: string | null
+  bludNotes: string | null
   type: ProjectType | null
   status: string
   score: number | null
@@ -56,6 +96,7 @@ type ProjectWithRelations = {
   publishedAt: Date | null
   student: { class: string | null; user: { name: string } | null } | null
   advisor: { user: { name: string } | null } | null
+  media: { url: string }[]
   tools: { name: string; tool: { name: string } | null }[]
   badges: { badge: { id: number; name: string; tier: string } | null; awardedAt: Date }[]
 }
@@ -68,6 +109,8 @@ export function mapTeacherProject(p: ProjectWithRelations) {
   return {
     id: p.id,
     title: p.title,
+    tagline: p.tagline,
+    bludNotes: p.bludNotes,
     summary: p.description ?? "Belum ada deskripsi dari siswa.",
     category: typeLabel,
     major: p.type ?? "RPL",
@@ -81,6 +124,8 @@ export function mapTeacherProject(p: ProjectWithRelations) {
     score: p.score,
     reviewNotes: p.reviewNotes,
     coverImage: p.coverImage,
+    // Ikut terbit di galeri setelah disetujui, jadi kurator harus melihatnya.
+    extraImages: p.media.map((m) => m.url).filter((url) => url !== p.coverImage),
     // Nama alat bebas dari siswa, jatuh ke master SkillTool bila kosong.
     techStack: p.tools.map((t) => t.name || t.tool?.name).filter(Boolean),
     // Badge yang sudah diberikan guru (maks 1 badge per tier, dan tier unik per karya).
@@ -98,6 +143,7 @@ export function mapTeacherProject(p: ProjectWithRelations) {
 export const TEACHER_PROJECT_INCLUDE = {
   student: { include: { user: true } },
   advisor: { include: { user: true } },
+  media:   { orderBy: { order: "asc" } },
   tools:   { include: { tool: true } },
   badges:  { include: { badge: true } },
 } as const

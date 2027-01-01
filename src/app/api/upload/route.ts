@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { requireRole } from "@/lib/api-auth";
+import { IMAGE_EXT, VIDEO_EXT } from "@/lib/upload-types";
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,11 +16,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "File tidak ditemukan dalam permintaan." }, { status: 400 });
     }
 
-    const isImage = file.type.startsWith("image/");
-    const isVideo = file.type.startsWith("video/") ||
-      ["video/mp4", "video/webm", "video/quicktime", "video/x-msvideo"].includes(file.type);
+    const isVideo = VIDEO_EXT.has(file.type);
+    const safeExt = IMAGE_EXT.get(file.type) ?? VIDEO_EXT.get(file.type);
 
-    if (!isImage && !isVideo) {
+    if (!safeExt) {
       return NextResponse.json(
         { error: "Format berkas harus berupa gambar (JPG, PNG, WebP) atau video (MP4, WebM, MOV)." },
         { status: 400 }
@@ -37,11 +37,6 @@ export async function POST(req: NextRequest) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-
-    // Ambil ekstensi berkas asli atau default ke .jpg
-    const originalExt = path.extname(file.name) || ".jpg";
-    const cleanExt = originalExt.toLowerCase().replace(/[^a-z0-9.]/g, "");
-    const safeExt = cleanExt || ".jpg";
 
     const timestamp = Date.now();
     const randomSuffix = Math.random().toString(36).substring(2, 8);

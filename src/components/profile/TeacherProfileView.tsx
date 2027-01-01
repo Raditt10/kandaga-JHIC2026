@@ -16,6 +16,7 @@ import {
   X,
   GraduationCap,
 } from "lucide-react"
+import { ACCEPT_GAMBAR, IMAGE_EXT } from "@/lib/upload-types"
 import { isCustomAvatar, getInitials } from "@/lib/avatar"
 import { emitAvatarUpdate, onAvatarUpdate } from "@/lib/socket"
 import {
@@ -150,7 +151,7 @@ export default function TeacherProfileView() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith("image/")) {
+    if (!IMAGE_EXT.has(file.type)) {
       setSaveMessage({ type: "error", text: "Format berkas harus berupa gambar (JPG, PNG, atau WebP)." })
       return
     }
@@ -365,7 +366,7 @@ export default function TeacherProfileView() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={ACCEPT_GAMBAR}
                 className="hidden"
                 onChange={handlePhotoSelect}
               />

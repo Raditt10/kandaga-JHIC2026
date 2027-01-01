@@ -6,9 +6,9 @@ import prisma from '@/lib/prisma'
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { username, email, password, role } = body
+    const { username, email, password } = body
 
-    // Enforce 4 crucial non-nullable fields
+    // Enforce 3 crucial non-nullable fields
     if (!username || typeof username !== "string" || !username.trim()) {
       return NextResponse.json(
         { error: "Username wajib diisi (non-nullable)" },
@@ -30,13 +30,6 @@ export async function POST(req: Request) {
       )
     }
 
-    if (!role || typeof role !== "string" || !role.trim()) {
-      return NextResponse.json(
-        { error: "Role wajib dipilih (non-nullable)" },
-        { status: 400 }
-      )
-    }
-
     const hashedPassword = await bcrypt.hash(password, 10)
 
     const result = await prisma.users.create({
@@ -44,7 +37,8 @@ export async function POST(req: Request) {
         name: username,
         email,
         passwordHash: hashedPassword,
-        role: mapRole(role)
+        // Endpoint publik: role dari body sengaja diabaikan agar tak ada yang bisa mendaftar sebagai admin.
+        role: Role.Student
       }
     })
 
@@ -66,22 +60,5 @@ export async function POST(req: Request) {
       { error: "terjadi kesalahan saat registrasi akun. " },
       { status: 500 }
     )
-  }
-}
-
-function mapRole(value: string) {
-  switch (value.trim().toLowerCase()) {
-    case 'student':
-      return Role.Student
-    case 'teacher':
-      return Role.Teacher
-    case 'company':
-      return Role.Company
-    case 'admin':
-      return Role.Admin
-    case 'bkk':
-      return Role.BKK
-    default:
-      return Role.Student
   }
 }

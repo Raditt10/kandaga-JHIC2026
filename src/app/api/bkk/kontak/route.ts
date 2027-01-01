@@ -24,7 +24,7 @@ import { notify } from "@/lib/activity"
  * bukan diserahkan ke trigger/constraint. Kalau nanti `01_schema.sql`
  * benar-benar diterapkan, logika di sini tetap aman (idempoten).
  *
- * Notifikasi ke perusahaan TIDAK dibuat di sini — itu Fase 6 alurMitra.md.
+ * Perusahaan diberi tahu saat klarifikasi/diteruskan/ditolak; siswa saat diteruskan.
  *
  * Semua endpoint hanya untuk role BKK.
  */
@@ -118,6 +118,7 @@ export async function GET(req: Request) {
       tujuan:     r.purpose,
       pesan:      r.message,
       catatanBkk: r.bkkNotes,
+      balasan:    r.companyReply,
       createdAt:  r.createdAt.toISOString(),
       updatedAt:  r.updatedAt.toISOString(),
       reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
@@ -201,7 +202,10 @@ export async function PATCH(req: Request) {
         where: { id },
         data: {
           status:     newStatus,
-          bkkNotes:   butuhCatatan ? catatanTrim : null,
+          // "ditinjau" mempertahankan catatan supaya balasan perusahaan tidak kehilangan pertanyaannya.
+          bkkNotes:   butuhCatatan ? catatanTrim : newStatus === "ditinjau" ? undefined : null,
+          // Pertanyaan baru → balasan lama tidak berlaku lagi.
+          ...(newStatus === "klarifikasi" ? { companyReply: null } : {}),
           reviewedBy: auth.session.user.id,
           reviewedAt: new Date(),
         },
@@ -222,12 +226,12 @@ export async function PATCH(req: Request) {
       ditolak:     "Permintaan ditolak dengan catatan.",
     }
 
-    // Kirim notifikasi ke siswa saat BKK meneruskan permintaan kontak
-    if (newStatus === "diteruskan") {
+    if (newStatus !== "ditinjau") {
       try {
         const kontak = await prisma.contactRequests.findUnique({
           where: { id },
           select: {
+            companyId: true,
             project: {
               select: {
                 title: true,
@@ -241,6 +245,15 @@ export async function PATCH(req: Request) {
         })
 
         if (kontak) {
+          const KE_PERUSAHAAN: Record<string, { title: string; content: string }> = {
+            klarifikasi: { title: "BKK meminta klarifikasi",         content: `Permintaan Anda untuk karya "${kontak.project.title}" perlu klarifikasi: ${catatanTrim} Balas di Riwayat Permintaan.` },
+            diteruskan:  { title: "Permintaan diteruskan ke siswa",  content: `BKK meneruskan permintaan Anda untuk karya "${kontak.project.title}" ke siswa.` },
+            ditolak:     { title: "Permintaan tidak dapat diproses", content: `Permintaan Anda untuk karya "${kontak.project.title}" ditolak BKK. Alasan: ${catatanTrim}` },
+          }
+          await notify({ userId: kontak.companyId, type: "kontak", ...KE_PERUSAHAAN[newStatus] })
+        }
+
+        if (kontak && newStatus === "diteruskan") {
           await notify({
             userId: kontak.project.studentId,
             type: "kontak",
@@ -250,7 +263,7 @@ export async function PATCH(req: Request) {
         }
       } catch (notifErr) {
         // Kegagalan notifikasi tidak boleh membatalkan aksi utama
-        console.warn("[PATCH /api/bkk/kontak] notify student error:", notifErr)
+        console.warn("[PATCH /api/bkk/kontak] notify error:", notifErr)
       }
     }
 

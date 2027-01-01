@@ -8,6 +8,8 @@ import { useSession } from "next-auth/react";
 import DashboardLayout from "@/components/DashboardLayout";
 import Loading from "@/components/ui/Loading";
 import type { JurusanSlug } from "@/types";
+import { MAX_BLUD_NOTES, MAX_GAMBAR, MAX_TAGLINE } from "@/lib/project-input";
+import { ACCEPT_GAMBAR, IMAGE_EXT } from "@/lib/upload-types";
 import {
   ArrowLeft,
   Upload,
@@ -153,7 +155,10 @@ export default function CreateProjectPage() {
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
   const [coverImage, setCoverImage] = useState<string>("");
+  // Hanya gambar tambahan; sampul disimpan terpisah di `coverImage`.
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [isUploadingGallery, setIsUploadingGallery] = useState<boolean>(false);
+  const [galleryError, setGalleryError] = useState("");
   const [description, setDescription] = useState("");
   const [mainFeatures, setMainFeatures] = useState<string[]>([
     "Memecahkan kendala operasional dengan otomasi sistem terverifikasi.",
@@ -177,6 +182,12 @@ export default function CreateProjectPage() {
   const [targetAdvisorId, setTargetAdvisorId] = useState<string>("");
   const [isLoadingAdvisors, setIsLoadingAdvisors] = useState(true);
 
+  // BLUD (Teaching Factory) States
+  const [isBludReady, setIsBludReady] = useState<boolean>(false);
+  const [bludType, setBludType] = useState<string>("produk");
+  const [bludPrice, setBludPrice] = useState<string>("");
+  const [bludNotes, setBludNotes] = useState<string>("");
+
   // ── Mode edit draf: baca id karya dari query string ──
   React.useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("edit");
@@ -197,7 +208,8 @@ export default function CreateProjectPage() {
 
         const p = data.project ?? {};
         setTitle(p.title ?? "");
-        setTagline(p.tagline ?? (p.description ? p.description.slice(0, 110) : ""));
+        setTagline(p.tagline ?? "");
+        setBludNotes(p.bludNotes ?? "");
         setDescription(p.description ?? "");
         setMajor((p.major as JurusanSlug) ?? "rpl");
         setYear(Number(p.year) || new Date().getFullYear());
@@ -236,7 +248,7 @@ export default function CreateProjectPage() {
         }
 
         setCoverImage(p.coverImage ?? "");
-        setGalleryImages(Array.isArray(p.galleryImages) && p.galleryImages.length > 0 ? p.galleryImages : (p.coverImage ? [p.coverImage] : []));
+        setGalleryImages((p.galleryImages ?? []).filter((url: string) => url !== p.coverImage));
         setGithubUrl(p.links?.githubUrl ?? p.githubUrl ?? "");
         setDemoUrl(p.links?.demoUrl ?? p.demoUrl ?? "");
         setIsPrivate(Boolean(p.isPrivate || p.status === "private"));
@@ -251,12 +263,6 @@ export default function CreateProjectPage() {
       cancelled = true;
     };
   }, [editId]);
-
-  // BLUD (Teaching Factory) States
-  const [isBludReady, setIsBludReady] = useState<boolean>(false);
-  const [bludType, setBludType] = useState<string>("produk");
-  const [bludPrice, setBludPrice] = useState<string>("");
-  const [bludNotes, setBludNotes] = useState<string>("");
 
   React.useEffect(() => {
     let cancelled = false;
@@ -291,6 +297,7 @@ export default function CreateProjectPage() {
   }, [major, targetAdvisorId]);
 
   const coverFileInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // ── Jurusan Change Handler ──
   const handleMajorChange = (newMajor: JurusanSlug) => {
@@ -300,31 +307,49 @@ export default function CreateProjectPage() {
   };
 
   // ── Image Upload Handlers ──
+  const uploadImage = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch("/api/upload", { method: "POST", body: formData });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || "Gagal mengunggah gambar ke server.");
+    }
+    return data.url;
+  };
+
+  const handleGalleryUpload = async (files: File[]) => {
+    const sisa = MAX_GAMBAR - 1 - galleryImages.length;
+    const dipilih = files.slice(0, sisa);
+
+    setGalleryError("");
+    setIsUploadingGallery(true);
+    const hasil = await Promise.allSettled(dipilih.map(uploadImage));
+    setIsUploadingGallery(false);
+
+    setGalleryImages((prev) => [
+      ...prev,
+      ...hasil.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])),
+    ]);
+    const masalah = hasil.flatMap((r, i) =>
+      r.status === "rejected" ? [`${dipilih[i].name}: ${r.reason.message}`] : []
+    );
+    if (files.length > sisa) {
+      masalah.push(`${files.length - sisa} gambar tidak diunggah karena melewati batas ${MAX_GAMBAR - 1} gambar tambahan.`);
+    }
+    setGalleryError(masalah.join(" "));
+  };
+
   const handleCoverUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      alert("Harap pilih berkas gambar valid (PNG, JPG, WebP, SVG)");
+    if (!IMAGE_EXT.has(file.type)) {
+      alert("Harap pilih berkas gambar valid (JPG, PNG, atau WebP)");
       return;
     }
 
     setIsUploadingCover(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        throw new Error("Gagal mengunggah foto ke server");
-      }
-
-      const data = await res.json();
-      if (data.url) {
-        setCoverImage(data.url);
-        setGalleryImages([data.url]);
-      }
+      setCoverImage(await uploadImage(file));
     } catch (err) {
       console.error("Cover upload error:", err);
       alert("Gagal mengunggah gambar sampul. Silakan coba lagi.");
@@ -405,13 +430,15 @@ export default function CreateProjectPage() {
 
       const newProjectData = {
         title: title.trim(),
+        tagline: tagline.trim(),
         description: description.trim(),
+        bludNotes: isBludReady ? bludNotes.trim() : "",
         mainFeatures: [...mainFeatures, ...bludFeatures],
         major,
         majorLabel: majorLabels[major],
         year: Number(year),
         coverImage: finalCover,
-        galleryImages: coverImage ? [coverImage] : [fallbackCover],
+        galleryImages: [finalCover, ...galleryImages],
         status: isPrivate ? "private" : "pending",
         isPrivate,
         tools: selectedTools,
@@ -431,7 +458,9 @@ export default function CreateProjectPage() {
       const payload = editId
         ? {
             title: newProjectData.title,
+            tagline: newProjectData.tagline,
             description: newProjectData.description,
+            bludNotes: newProjectData.bludNotes,
             mainFeatures: newProjectData.mainFeatures,
             major,
             year: newProjectData.year,
@@ -563,6 +592,7 @@ export default function CreateProjectPage() {
               type="text"
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
+              maxLength={MAX_TAGLINE}
               placeholder="Satu atau dua kalimat pemikat yang merangkum solusi karya Anda"
               className="w-full px-4 py-3 rounded-2xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-sm font-sans outline-hidden transition bg-white"
             />
@@ -849,6 +879,7 @@ export default function CreateProjectPage() {
                     type="text"
                     value={bludNotes}
                     onChange={(e) => setBludNotes(e.target.value)}
+                    maxLength={MAX_BLUD_NOTES}
                     placeholder="Contoh: Memerlukan waktu 2 minggu, bahan dari pemesan"
                     className="w-full px-4 py-2.5 rounded-xl border border-ink-150 text-xs text-ink bg-white outline-hidden focus:border-primary"
                   />
@@ -887,7 +918,7 @@ export default function CreateProjectPage() {
               <input
                 type="file"
                 ref={coverFileInputRef}
-                accept="image/*"
+                accept={ACCEPT_GAMBAR}
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -935,7 +966,6 @@ export default function CreateProjectPage() {
                       type="button"
                       onClick={() => {
                         setCoverImage("");
-                        setGalleryImages([]);
                         if (coverFileInputRef.current) coverFileInputRef.current.value = "";
                       }}
                       className="text-xs font-bold text-rose-600 hover:text-rose-700 transition cursor-pointer flex items-center gap-1"
@@ -948,6 +978,69 @@ export default function CreateProjectPage() {
                     <Image src={coverImage} alt="Pratinjau Thumbnail" fill className="object-cover" />
                   </div>
                 </div>
+              )}
+            </div>
+
+            {/* Gambar tambahan */}
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs font-bold text-ink">
+                  Gambar Tambahan (Opsional) · {galleryImages.length}/{MAX_GAMBAR - 1}
+                </p>
+                <p className="text-xs text-ink-600 mt-1">
+                  Tampil di halaman karya setelah sampul. Bisa pilih beberapa sekaligus, maksimal 10MB per gambar.
+                </p>
+              </div>
+
+              {galleryImages.length > 0 && (
+                <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {galleryImages.map((url, idx) => (
+                    <li
+                      key={url}
+                      className="relative aspect-[16/9] rounded-xl overflow-hidden border border-ink-150 bg-ink-100"
+                    >
+                      <Image src={url} alt={`Gambar tambahan ${idx + 1}`} fill sizes="240px" className="object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setGalleryImages((prev) => prev.filter((u) => u !== url))}
+                        aria-label={`Hapus gambar tambahan ${idx + 1}`}
+                        className="absolute top-1.5 right-1.5 p-2 rounded-lg bg-white text-rose-600 hover:bg-rose-50 shadow-xs transition cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <input
+                type="file"
+                ref={galleryFileInputRef}
+                accept={ACCEPT_GAMBAR}
+                multiple
+                aria-label="Pilih gambar tambahan"
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (files.length > 0) handleGalleryUpload(files);
+                }}
+              />
+              {galleryImages.length < MAX_GAMBAR - 1 && (
+                <button
+                  type="button"
+                  onClick={() => galleryFileInputRef.current?.click()}
+                  disabled={isUploadingGallery}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-ink-150 bg-white text-ink font-semibold text-xs hover:bg-cream transition cursor-pointer disabled:opacity-50"
+                >
+                  {isUploadingGallery ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                  <span>{isUploadingGallery ? "Mengunggah..." : "Tambah Gambar"}</span>
+                </button>
+              )}
+              {galleryError && (
+                <p role="alert" className="text-xs text-rose-700">
+                  {galleryError}
+                </p>
               )}
             </div>
           </div>
@@ -1132,7 +1225,7 @@ export default function CreateProjectPage() {
         <div className="flex flex-col items-center justify-center gap-2.5 p-6 rounded-2xl bg-white border border-ink-150 shadow-xs text-center">
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || isUploadingCover || isUploadingGallery}
             className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-primary text-white font-heading font-bold text-xs sm:text-sm hover:bg-primary-dark transition shadow-md cursor-pointer disabled:opacity-50"
           >
             {isLoading ? (

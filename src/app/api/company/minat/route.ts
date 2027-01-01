@@ -2,6 +2,11 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth-options"
 import prisma from "@/lib/prisma"
+import { requireRole } from "@/lib/api-auth"
+import { notifyBkk } from "@/lib/activity"
+
+const MIN_BALASAN = 10
+const MAX_BALASAN = 1000
 
 /**
  * POST /api/company/minat
@@ -84,6 +89,13 @@ export async function POST(req: Request) {
         message:   pesan.trim(),
         status:    "terkirim",
       },
+      include: { company: { select: { name: true } } },
+    })
+
+    await notifyBkk({
+      type:    "kontak",
+      title:   "Permintaan kontak baru",
+      content: `${request.company.name} mengajukan minat pada karya "${project.title}". Tinjau di Antrian Kontak.`,
     })
 
     return NextResponse.json(
@@ -97,6 +109,60 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("[POST /api/company/minat]", err)
     return NextResponse.json({ error: "Terjadi kesalahan server. Coba lagi." }, { status: 500 })
+  }
+}
+
+/**
+ * PATCH /api/company/minat
+ * Balas klarifikasi BKK. Permintaan kembali ke antrean BKK sebagai "terkirim".
+ *
+ * Body: { id, balasan }
+ */
+export async function PATCH(req: Request) {
+  try {
+    const auth = await requireRole(["company"])
+    if (auth.error) return auth.error
+
+    const body    = await req.json().catch(() => ({}))
+    const id      = typeof body.id === "string" ? body.id : ""
+    const balasan = typeof body.balasan === "string" ? body.balasan.trim() : ""
+
+    if (!id) {
+      return NextResponse.json({ error: "id permintaan wajib diisi." }, { status: 400 })
+    }
+    if (balasan.length < MIN_BALASAN || balasan.length > MAX_BALASAN) {
+      return NextResponse.json({
+        error: `Balasan harus ${MIN_BALASAN}-${MAX_BALASAN} karakter.`,
+      }, { status: 400 })
+    }
+
+    // Kepemilikan & status dicek di dalam update, jadi balasan ganda tidak lolos.
+    const { count } = await prisma.contactRequests.updateMany({
+      where: { id, companyId: auth.userId, status: "klarifikasi" },
+      data:  { companyReply: balasan, status: "terkirim" },
+    })
+    if (count === 0) {
+      return NextResponse.json({
+        error: "Permintaan tidak ditemukan atau tidak sedang menunggu klarifikasi.",
+      }, { status: 409 })
+    }
+
+    const kontak = await prisma.contactRequests.findUnique({
+      where:  { id },
+      select: { company: { select: { name: true } }, project: { select: { title: true } } },
+    })
+    if (kontak) {
+      await notifyBkk({
+        type:    "kontak",
+        title:   "Klarifikasi dibalas perusahaan",
+        content: `${kontak.company.name} membalas klarifikasi untuk karya "${kontak.project.title}". Tinjau di Antrian Kontak.`,
+      })
+    }
+
+    return NextResponse.json({ message: "Balasan terkirim ke BKK.", status: "terkirim" })
+  } catch (err) {
+    console.error("[PATCH /api/company/minat]", err)
+    return NextResponse.json({ error: "Terjadi kesalahan server." }, { status: 500 })
   }
 }
 
@@ -138,6 +204,7 @@ export async function GET(req: Request) {
       tujuan:       r.purpose,
       pesan:        r.message,
       catatanBkk:   r.bkkNotes,
+      balasan:      r.companyReply,
       createdAt:    r.createdAt.toISOString(),
       updatedAt:    r.updatedAt.toISOString(),
       karya: {

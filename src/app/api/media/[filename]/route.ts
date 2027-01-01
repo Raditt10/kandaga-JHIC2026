@@ -3,6 +3,13 @@ import { getFileCache, setFileCache } from "@/lib/redis";
 import { readFile } from "fs/promises";
 import path from "path";
 
+// Berkas ini dari pengguna dan disajikan di domain sendiri: skrip di dalamnya
+// (mis. SVG lama) tidak boleh berjalan, dan tipenya tidak boleh ditebak browser.
+const SAFE_HEADERS = {
+  "Content-Security-Policy": "script-src 'none'",
+  "X-Content-Type-Options": "nosniff",
+};
+
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ filename: string }> }
@@ -21,6 +28,7 @@ export async function GET(
       return new NextResponse(new Uint8Array(cachedFile.buffer), {
         status: 200,
         headers: {
+          ...SAFE_HEADERS,
           "Content-Type": cachedFile.contentType,
           "Cache-Control": "public, max-age=604800, immutable",
           "X-Cache": "HIT",
@@ -55,6 +63,7 @@ export async function GET(
       ".png": "image/png",
       ".webp": "image/webp",
       ".gif": "image/gif",
+      ".avif": "image/avif",
       ".svg": "image/svg+xml",
       ".pdf": "application/pdf",
     };
@@ -66,6 +75,7 @@ export async function GET(
     return new NextResponse(new Uint8Array(fileBuffer), {
       status: 200,
       headers: {
+        ...SAFE_HEADERS,
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=604800, immutable",
         "X-Cache": "MISS",
