@@ -45,6 +45,7 @@ type RiwayatItem = {
   tujuan:     string;
   pesan:      string;
   catatanBkk: string | null;
+  balasan:    string | null;
   createdAt:  string;
   updatedAt:  string;
   karya: {
@@ -71,7 +72,59 @@ function formatDate(iso: string) {
 
 // ── Komponen item riwayat ─────────────────────────────────────────────────
 
-function RiwayatCard({ item }: { item: RiwayatItem }) {
+function FormBalasan({ id, onSent }: { id: string; onSent: () => void }) {
+  const [balasan, setBalasan] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState("");
+
+  const kirim = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const res  = await fetch("/api/company/minat", {
+        method:  "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ id, balasan }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Gagal mengirim balasan.");
+      onSent();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim balasan.");
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form onSubmit={kirim} className="mx-4 mb-4 space-y-2">
+      <label htmlFor={`balasan-${id}`} className="block text-sm font-semibold text-ink">
+        Balasan Anda
+      </label>
+      <textarea
+        id={`balasan-${id}`}
+        value={balasan}
+        onChange={(e) => setBalasan(e.target.value)}
+        required
+        minLength={10}
+        maxLength={1000}
+        rows={3}
+        placeholder="Jawab pertanyaan BKK (min. 10 karakter)..."
+        className="w-full rounded-xl border border-ink-150 px-4 py-3 text-sm text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition resize-none"
+      />
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+      <button
+        type="submit"
+        disabled={loading}
+        className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-60 transition-colors"
+      >
+        {loading ? "Mengirim..." : "Kirim Balasan"}
+      </button>
+    </form>
+  );
+}
+
+function RiwayatCard({ item, onReplied }: { item: RiwayatItem; onReplied: () => void }) {
   const statusKey = item.status as StatusKey;
   const statusInfo = STATUS_MAP[statusKey] ?? {
     label: item.status,
@@ -150,6 +203,15 @@ function RiwayatCard({ item }: { item: RiwayatItem }) {
           <p className="leading-relaxed">{item.catatanBkk}</p>
         </div>
       )}
+
+      {item.balasan && (
+        <div className="mx-4 mb-4 rounded-xl border border-ink-150 bg-white px-4 py-3 text-sm text-ink-700">
+          <p className="font-semibold text-xs mb-1">Balasan Anda:</p>
+          <p className="leading-relaxed whitespace-pre-wrap">{item.balasan}</p>
+        </div>
+      )}
+
+      {needsAction && <FormBalasan id={item.id} onSent={onReplied} />}
 
       {/* Pesan yang dikirim — collapsible singkat */}
       <details className="mx-4 mb-4">
@@ -260,7 +322,7 @@ export default function RiwayatPage() {
       ) : (
         <div className="space-y-4">
           {items.map((item) => (
-            <RiwayatCard key={item.id} item={item} />
+            <RiwayatCard key={item.id} item={item} onReplied={fetchRiwayat} />
           ))}
         </div>
       )}

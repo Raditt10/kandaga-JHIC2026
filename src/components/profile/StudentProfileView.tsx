@@ -16,6 +16,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react"
+import { ACCEPT_GAMBAR, IMAGE_EXT } from "@/lib/upload-types"
 import { emitAvatarUpdate, onAvatarUpdate } from "@/lib/socket"
 import { isCustomAvatar, getInitials } from "@/lib/avatar"
 import {
@@ -165,7 +166,7 @@ export default function StudentProfileView() {
     if (!file) return
 
     // Validasi tipe berkas
-    if (!file.type.startsWith("image/")) {
+    if (!IMAGE_EXT.has(file.type)) {
       setSaveMessage({ type: "error", text: "Format berkas harus berupa gambar (JPG, PNG, atau WebP)." })
       return
     }
@@ -401,7 +402,7 @@ export default function StudentProfileView() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={ACCEPT_GAMBAR}
                 className="hidden"
                 onChange={handlePhotoSelect}
               />

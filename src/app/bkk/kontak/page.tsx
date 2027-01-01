@@ -36,6 +36,7 @@ type AntrianItem = {
   tujuan:     string;
   pesan:      string;
   catatanBkk: string | null;
+  balasan:    string | null;
   createdAt:  string;
   updatedAt:  string;
   reviewedAt: string | null;
@@ -199,6 +200,15 @@ function DetailModal({
               <p className="text-xs font-mono text-ink-600 mb-1">Catatan BKK</p>
               <p className="text-sm text-ink-700 whitespace-pre-wrap max-w-[65ch] rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
                 {item.catatanBkk}
+              </p>
+            </div>
+          )}
+
+          {item.balasan && (
+            <div>
+              <p className="text-xs font-mono text-ink-600 mb-1">Balasan perusahaan</p>
+              <p className="text-sm text-ink-700 whitespace-pre-wrap max-w-[65ch] rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+                {item.balasan}
               </p>
             </div>
           )}
@@ -370,7 +380,14 @@ export default function BKKKontakPage() {
       setItems((prev) =>
         prev.map((i) =>
           i.id === id
-            ? { ...i, status: data.status as StatusKey, catatanBkk: catatan?.trim() || null, reviewedAt: new Date().toISOString() }
+            ? {
+                ...i,
+                status:     data.status as StatusKey,
+                // Samakan dengan API: "tinjau" mempertahankan catatan, klarifikasi baru menghapus balasan lama.
+                catatanBkk: action === "tinjau" ? i.catatanBkk : catatan?.trim() || null,
+                balasan:    action === "klarifikasi" ? null : i.balasan,
+                reviewedAt: new Date().toISOString(),
+              }
             : i
         )
       );
@@ -464,6 +481,9 @@ export default function BKKKontakPage() {
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-semibold ${s.color}`}>
                         {s.label}
                       </span>
+                      {item.balasan && !isFinal(item.status) && (
+                        <p className="mt-1 text-xs font-semibold text-blue-700">Klarifikasi sudah dibalas</p>
+                      )}
                     </td>
                     <td className="px-5 py-4 hidden md:table-cell">
                       <div className="flex items-center gap-1.5 text-xs text-amber-700">

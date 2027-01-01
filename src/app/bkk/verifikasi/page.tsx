@@ -112,7 +112,7 @@ function DetailModal({
             </div>
           </div>
 
-          {/* Dokumen — sesuai §3: tampilkan apa adanya (mock) */}
+          {/* Dokumen legalitas */}
           <div>
             <p className="text-xs font-mono text-ink-600 mb-1">Dokumen legalitas</p>
             {item.dokumenUrl ? (
@@ -126,7 +126,6 @@ function DetailModal({
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
                   Lihat dokumen
                 </a>
-                <span className="text-xs text-ink-300">(mode demo — pratinjau mungkin tidak tersedia)</span>
               </div>
             ) : (
               <p className="text-sm text-ink-300">Tidak ada dokumen diunggah.</p>

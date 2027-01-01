@@ -4,6 +4,8 @@
  * Aksi kurasi guru:
  *   { action: "approve", score?, reviewNotes? }  → status "approved", tayang di galeri
  *   { action: "revisi",  reviewNotes }           → status "revisi", wajib catatan
+ *   { action: "hapus" }                          → setujui permintaan hapus dari siswa
+ *   { action: "tolak-hapus", reviewNotes }       → tolak permintaan hapus, wajib alasan
  *
  * Aturan yang ditegakkan:
  *   - hanya role teacher (AGENTS.md §5),
@@ -33,9 +35,9 @@ export async function PATCH(
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
 
-    if (action !== "approve" && action !== "revisi" && action !== "reject") {
+    if (!["approve", "revisi", "reject", "hapus", "tolak-hapus"].includes(action)) {
       return NextResponse.json(
-        { error: 'Aksi harus "approve", "revisi", atau "reject".' },
+        { error: 'Aksi harus "approve", "revisi", "reject", "hapus", atau "tolak-hapus".' },
         { status: 400 }
       );
     }
@@ -92,6 +94,53 @@ export async function PATCH(
       );
     }
 
+    if (action === "hapus" || action === "tolak-hapus") {
+      const setuju = action === "hapus";
+      if (!setuju && reviewNotes.length < MIN_CATATAN) {
+        return NextResponse.json(
+          { error: `Alasan penolakan wajib diisi (minimal ${MIN_CATATAN} karakter).` },
+          { status: 400 }
+        );
+      }
+
+      const { count } = await prisma.projects.updateMany({
+        where: { id, deletedAt: null, deleteRequestedAt: { not: null } },
+        data: setuju ? { deletedAt: new Date() } : { deleteRequestedAt: null },
+      });
+      if (count === 0) {
+        return NextResponse.json(
+          { error: "Tidak ada permintaan hapus yang menunggu untuk karya ini." },
+          { status: 409 }
+        );
+      }
+
+      // Alasan hanya lewat notifikasi: `reviewNotes` karya tampil di galeri publik.
+      await notify({
+        userId:  project.studentId,
+        type:    "karya",
+        title:   setuju ? "Permintaan hapus disetujui" : "Permintaan hapus ditolak",
+        content: setuju
+          ? `"${project.title}" sudah dihapus dari Galeri Kandaga.`
+          : `"${project.title}" tetap tayang. Alasan guru: ${reviewNotes}`,
+      });
+      await audit({
+        userId:   auth.userId,
+        action:   setuju ? "project.delete_approved" : "project.delete_rejected",
+        entity:   "projects",
+        entityId: id,
+        data:     { title: project.title, alasan: reviewNotes || null },
+      });
+      if (setuju) {
+        const { invalidateGalleryCache } = await import("@/lib/redis");
+        await invalidateGalleryCache().catch((e) => console.warn("Cache invalidation error:", e));
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: setuju ? "Karya dihapus dari galeri." : "Permintaan hapus ditolak. Siswa sudah diberi tahu.",
+      });
+    }
+
     // Nilai kurasi 0-100, opsional.
     let score: number | null | undefined = undefined;
     if (body.score !== undefined && body.score !== null && body.score !== "") {
@@ -114,6 +163,8 @@ export async function PATCH(
         status:      approved ? "approved" : rejected ? "rejected" : "revisi",
         reviewedBy:  auth.userId,
         publishedAt: approved ? new Date() : null,
+        // Karya yang turun dari galeri bisa dihapus siswa sendiri, jadi permintaannya gugur.
+        ...(approved ? {} : { deleteRequestedAt: null }),
         reviewNotes: reviewNotes.length > 0 ? reviewNotes : null,
         ...(score !== undefined ? { score } : {}),
       },

@@ -3,6 +3,9 @@
  * dan middleware. Satu tempat untuk ubah semua redirect logic.
  */
 
+/** Pesan error dari `authorize` yang dikenali halaman login. */
+export const EMAIL_BELUM_VERIFIKASI = "EMAIL_BELUM_VERIFIKASI"
+
 export type AppRole =
   | "Student" | "Teacher" | "Admin" | "BKK" | "Company"
   | "student" | "teacher" | "admin" | "bkk"  | "company"

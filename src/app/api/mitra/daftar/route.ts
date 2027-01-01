@@ -2,10 +2,14 @@ import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import prisma from "@/lib/prisma"
 import { Role } from "@prisma/client"
+import { hapusDokumen, simpanDokumen } from "@/lib/dokumen-mitra"
+import { emailAktif } from "@/lib/email"
+import { rateLimit } from "@/lib/rate-limit"
+import { kirimTautanVerifikasi } from "@/lib/tautan-email"
 
 /**
  * POST /api/mitra/daftar
- * Registrasi perusahaan baru sebagai mitra Kandaga.
+ * Registrasi perusahaan baru sebagai mitra Kandaga (multipart/form-data; `dokumen` opsional).
  *
  * Alur:
  * 1. Validasi semua field wajib
@@ -18,16 +22,31 @@ import { Role } from "@prisma/client"
  * Dashboard baru bisa diakses setelah BKK menyetujui status_verifikasi.
  */
 export async function POST(req: Request) {
+  // Endpoint ini tanpa login dan menulis berkas ke disk, jadi perlu dibatasi.
+  const tunggu = rateLimit(req, "mitra-daftar", 10)
+  if (tunggu) {
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan pendaftaran. Silakan coba lagi beberapa menit lagi." },
+      { status: 429, headers: { "Retry-After": String(tunggu) } }
+    )
+  }
+
+  let dokumenUrl: string | null = null
   try {
-    const body = await req.json()
-    const {
-      namaKontak,
-      email,
-      password,
-      namaPerusahaan,
-      bidang,
-      dokumenUrl, // mock URL — diisi dari upload atau placeholder
-    } = body
+    const form = await req.formData().catch(() => null)
+    if (!form) {
+      return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 })
+    }
+    const teks = (k: string) => {
+      const v = form.get(k)
+      return typeof v === "string" ? v : ""
+    }
+    const namaKontak = teks("namaKontak")
+    const email = teks("email")
+    const password = teks("password")
+    const namaPerusahaan = teks("namaPerusahaan")
+    const bidang = teks("bidang")
+    const dokumen = form.get("dokumen")
 
     // ── Validasi field wajib ──────────────────────────────────────────
     const missingFields: string[] = []
@@ -71,6 +90,12 @@ export async function POST(req: Request) {
       )
     }
 
+    if (dokumen instanceof File && dokumen.size > 0) {
+      const hasil = await simpanDokumen(dokumen)
+      if ("error" in hasil) return NextResponse.json({ error: hasil.error }, { status: 400 })
+      dokumenUrl = hasil.url
+    }
+
     // ── Hash password ─────────────────────────────────────────────────
     const passwordHash = await bcrypt.hash(password, 12)
 
@@ -82,6 +107,7 @@ export async function POST(req: Request) {
           name:         namaKontak.trim(),
           email:        email.trim().toLowerCase(),
           passwordHash,
+          emailPending: emailAktif(),
           role:         Role.Company,
           status:       "aktif",
         },
@@ -93,13 +119,14 @@ export async function POST(req: Request) {
           userId:             user.id,
           name:               namaPerusahaan.trim(),
           field:              bidang?.trim() || null,
-          documentUrl:        dokumenUrl?.trim() || null,
+          documentUrl:        dokumenUrl,
           verificationStatus: "pending",
         },
       })
 
-      return { userId: user.id, companyName: company.name }
+      return { user, userId: user.id, companyName: company.name }
     })
+    if (result.user.emailPending) kirimTautanVerifikasi(result.user)
 
     return NextResponse.json(
       {
@@ -111,6 +138,7 @@ export async function POST(req: Request) {
     )
   } catch (err) {
     console.error("[/api/mitra/daftar]", err)
+    await hapusDokumen(dokumenUrl)
     return NextResponse.json(
       { error: "Terjadi kesalahan server. Coba lagi beberapa saat." },
       { status: 500 }

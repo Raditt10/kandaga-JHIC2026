@@ -37,7 +37,9 @@ export async function GET(
       select: {
         id: true,
         title: true,
+        tagline: true,
         description: true,
+        bludNotes: true,
         type: true,
         year: true,
         status: true,
@@ -112,9 +114,10 @@ export async function GET(
     const project = {
       id: dbProject.id,
       title: dbProject.title,
-      tagline: dbProject.description
+      tagline: dbProject.tagline || (dbProject.description
         ? dbProject.description.slice(0, 110) + (dbProject.description.length > 110 ? "..." : "")
-        : "Karya tugas akhir siswa SMKN 13 Bandung.",
+        : "Karya tugas akhir siswa SMKN 13 Bandung."),
+      bludNotes: dbProject.bludNotes,
       description: dbProject.description ?? "",
       solutionHighlights: dbProject.mainFeatures.map((f) => f.feature),
       major: slug,

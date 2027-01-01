@@ -2,13 +2,25 @@ import { NextResponse } from "next/server"
 import { Role } from "@prisma/client"
 import bcrypt from 'bcryptjs'
 import prisma from '@/lib/prisma'
+import { emailAktif } from '@/lib/email'
+import { rateLimit } from '@/lib/rate-limit'
+import { kirimTautanVerifikasi } from '@/lib/tautan-email'
 
 export async function POST(req: Request) {
+  // Batasnya longgar karena satu kelas bisa mendaftar dari IP sekolah yang sama.
+  const tunggu = rateLimit(req, "register", 60)
+  if (tunggu) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pendaftaran. Silakan coba lagi beberapa menit lagi." },
+      { status: 429, headers: { "Retry-After": String(tunggu) } }
+    )
+  }
+
   try {
     const body = await req.json()
-    const { username, email, password, role } = body
+    const { username, email, password } = body
 
-    // Enforce 4 crucial non-nullable fields
+    // Enforce 3 crucial non-nullable fields
     if (!username || typeof username !== "string" || !username.trim()) {
       return NextResponse.json(
         { error: "Username wajib diisi (non-nullable)" },
@@ -23,16 +35,13 @@ export async function POST(req: Request) {
       )
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: "Format email tidak valid." }, { status: 400 })
+    }
+
     if (!password || typeof password !== "string" || !password.trim()) {
       return NextResponse.json(
         { error: "Password wajib diisi (non-nullable)" },
-        { status: 400 }
-      )
-    }
-
-    if (!role || typeof role !== "string" || !role.trim()) {
-      return NextResponse.json(
-        { error: "Role wajib dipilih (non-nullable)" },
         { status: 400 }
       )
     }
@@ -44,13 +53,18 @@ export async function POST(req: Request) {
         name: username,
         email,
         passwordHash: hashedPassword,
-        role: mapRole(role)
+        emailPending: emailAktif(),
+        // Endpoint publik: role dari body sengaja diabaikan agar tak ada yang bisa mendaftar sebagai admin.
+        role: Role.Student
       }
     })
+
+    if (result.emailPending) kirimTautanVerifikasi(result)
 
     return NextResponse.json(
       {
         message: "Registrasi berhasil!",
+        perluVerifikasi: result.emailPending,
         user: {
           id: result.id,
           username: result.name,
@@ -61,27 +75,16 @@ export async function POST(req: Request) {
       { status: 201 }
     )
   } catch (error) {
+    if (error && typeof error === "object" && (error as { code?: string }).code === "P2002") {
+      return NextResponse.json(
+        { error: "Email sudah terdaftar. Silakan masuk atau gunakan Lupa kata sandi." },
+        { status: 409 }
+      )
+    }
     console.log(error)
     return NextResponse.json(
       { error: "terjadi kesalahan saat registrasi akun. " },
       { status: 500 }
     )
-  }
-}
-
-function mapRole(value: string) {
-  switch (value.trim().toLowerCase()) {
-    case 'student':
-      return Role.Student
-    case 'teacher':
-      return Role.Teacher
-    case 'company':
-      return Role.Company
-    case 'admin':
-      return Role.Admin
-    case 'bkk':
-      return Role.BKK
-    default:
-      return Role.Student
   }
 }

@@ -150,7 +150,6 @@ function MitraRow({ item }: { item: MitraItem }) {
                       <ExternalLink className="w-4 h-4" aria-hidden="true" />
                       Lihat dokumen
                     </a>
-                    <span className="text-xs text-ink-300">(mode demo)</span>
                   </div>
                 ) : (
                   <p className="text-ink-300">Tidak ada dokumen.</p>

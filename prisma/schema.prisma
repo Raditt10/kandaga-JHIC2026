@@ -21,7 +21,11 @@ model Users {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name         String   @map("username")
   email        String   @unique @db.Citext
+  /// Alamat Google yang ditautkan; hanya diisi dari login Google, bukan ketikan pengguna
+  googleEmail  String?  @unique @map("google_email") @db.Citext
   passwordHash String   @map("password_hash")
+  /// true = pendaftar baru yang belum membuka tautan verifikasi; belum bisa login dengan kata sandi
+  emailPending Boolean  @default(false) @map("email_pending")
   status       String   @default("aktif")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
@@ -71,6 +75,7 @@ model Student {
   user     Users      @relation(fields: [userId], references: [id], onDelete: Cascade)
   major    Major      @relation(fields: [majorId], references: [id])
   projects Projects[]
+  internshipApplications InternshipApplications[]
 
   @@index([majorId], map: "students_majors_idx")
   @@map("students")
@@ -136,7 +141,11 @@ model Projects {
   advisorId    String?                  @map("teacher_advisors_id") @db.Uuid
   type         ProjectType              @map("project_types")
   title        String
+  /// Ringkasan singkat dari siswa. Null = tampilan memakai potongan deskripsi.
+  tagline      String?
   description  String?
+  /// Catatan kesiapan produksi untuk karya yang ditawarkan lewat BLUD
+  bludNotes    String?                  @map("blud_notes")
   year         Int                      @db.SmallInt
   status       String                   @default("pending")
   coverImage   String?                  @map("cover_image")
@@ -148,6 +157,8 @@ model Projects {
   /// Nilai kurasi dari guru pembimbing (0-100). Null = belum dinilai.
   score        Int?
   deletedAt    DateTime?                @map("deleted_at") @db.Timestamptz
+  /// Siswa meminta karya yang sudah disetujui dihapus; null = tidak ada permintaan
+  deleteRequestedAt DateTime?           @map("delete_requested_at") @db.Timestamptz
   createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   searchVector Unsupported("tsvector")? @map("search_vector")
@@ -241,6 +252,8 @@ model ContactRequests {
   message     String   
   status      String    @default("sent")
   bkkNotes    String?   @map("bkk_notes")
+  /// Balasan perusahaan atas klarifikasi BKK yang terakhir
+  companyReply String?  @map("company_reply")
   reviewedBy  String?   @map("reviewed_by") @db.Uuid
   reviewedAt  DateTime? @map("reviewed_at") @db.Timestamptz
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -356,9 +369,31 @@ model InternshipPostings {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  creator Users @relation("InternshipCreatedBy", fields: [createdBy], references: [id])
+  creator      Users                    @relation("InternshipCreatedBy", fields: [createdBy], references: [id])
+  applications InternshipApplications[]
 
   @@index([status], map: "internship_status_idx")
   @@index([majorTarget], map: "internship_major_idx")
   @@map("internship_postings")
+}
+
+/// Lamaran siswa ke sebuah lowongan; BKK yang meneruskannya ke perusahaan.
+model InternshipApplications {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postingId  String    @map("posting_id") @db.Uuid
+  studentId  String    @map("student_id") @db.Uuid
+  message    String?
+  /// Status: terkirim | diteruskan | ditolak
+  status     String    @default("terkirim")
+  bkkNotes   String?   @map("bkk_notes")
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  // Restrict: lowongan yang sudah punya pelamar tidak boleh terhapus beserta riwayatnya.
+  posting InternshipPostings @relation(fields: [postingId], references: [id], onDelete: Restrict)
+  student Student            @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@unique([postingId, studentId])
+  @@index([studentId], map: "internship_app_student_idx")
+  @@map("internship_applications")
 }

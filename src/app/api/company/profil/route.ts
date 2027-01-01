@@ -2,10 +2,11 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth-options"
 import prisma from "@/lib/prisma"
+import { hapusDokumen, simpanDokumen } from "@/lib/dokumen-mitra"
 
 /**
  * GET /api/company/profil  → ambil data profil perusahaan yang login
- * PATCH /api/company/profil → update nama, bidang, dokumenUrl
+ * PATCH /api/company/profil → update nama, bidang, dokumen (multipart/form-data)
  *
  * Sesuai alurMitra.md §2:
  * - status_verifikasi, verified_by, verified_at adalah READ-ONLY dari sisi perusahaan
@@ -55,11 +56,29 @@ export async function PATCH(req: Request) {
     const userId = await getVerifiedCompany()
     if (!userId) return NextResponse.json({ error: "Tidak terautentikasi." }, { status: 401 })
 
-    const { namaPerusahaan, bidang, dokumenUrl } = await req.json()
+    const form = await req.formData().catch(() => null)
+    if (!form) return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 })
+    const teks = (k: string) => {
+      const v = form.get(k)
+      return typeof v === "string" ? v : undefined
+    }
+    const namaPerusahaan = teks("namaPerusahaan")
+    const bidang = teks("bidang")
+    const dokumen = form.get("dokumen")
 
     // Validasi field yang bisa diedit
     if (namaPerusahaan !== undefined && (!namaPerusahaan?.trim() || namaPerusahaan.trim().length < 2)) {
       return NextResponse.json({ error: "Nama perusahaan minimal 2 karakter." }, { status: 400 })
+    }
+
+    const lama = await prisma.company.findUnique({ where: { userId }, select: { documentUrl: true } })
+    if (!lama) return NextResponse.json({ error: "Profil tidak ditemukan." }, { status: 404 })
+
+    let dokumenBaru: string | null = null
+    if (dokumen instanceof File && dokumen.size > 0) {
+      const hasil = await simpanDokumen(dokumen)
+      if ("error" in hasil) return NextResponse.json({ error: hasil.error }, { status: 400 })
+      dokumenBaru = hasil.url
     }
 
     // Update — hanya field yang diizinkan
@@ -70,9 +89,13 @@ export async function PATCH(req: Request) {
       data: {
         ...(namaPerusahaan?.trim() ? { name: namaPerusahaan.trim() } : {}),
         ...(bidang !== undefined ? { field: bidang?.trim() || null } : {}),
-        ...(dokumenUrl !== undefined ? { documentUrl: dokumenUrl?.trim() || null } : {}),
+        ...(dokumenBaru ? { documentUrl: dokumenBaru } : {}),
       },
+    }).catch(async (e) => {
+      await hapusDokumen(dokumenBaru)
+      throw e
     })
+    if (dokumenBaru) await hapusDokumen(lama.documentUrl)
 
     return NextResponse.json({
       message:        "Profil berhasil diperbarui.",

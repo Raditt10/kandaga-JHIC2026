@@ -123,7 +123,7 @@ export async function PATCH(
       data: {
         status,
         reviewedBy: auth.userId,
-        ...(approved ? { publishedAt: new Date() } : {}),
+        ...(approved ? { publishedAt: new Date() } : { deleteRequestedAt: null }),
         ...(action === "pending" ? { publishedAt: null } : {}),
         ...(action === "reject" || action === "revisi" || reviewNotes
           ? { reviewNotes }

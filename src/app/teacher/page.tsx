@@ -7,6 +7,8 @@ import DashboardLayout, { DashboardTab } from "@/components/DashboardLayout"
 import AccountSettings from "@/components/settings/AccountSettings"
 import TeacherProfileView from "@/components/profile/TeacherProfileView"
 import { EmptyState } from "@/components/ui/EmptyState"
+import ExtraImages from "@/components/ui/ExtraImages"
+import DeleteRequests from "@/components/teacher/DeleteRequests"
 import { FilterDropdown } from "@/components/ui/FilterDropdown"
 import { useSession } from "next-auth/react"
 import {
@@ -58,6 +60,10 @@ type TProject = {
   techStack: string[]
   badges: { badgeId: number; name: string; tier: string; awardedAt: string }[]
   coverImage: string | null
+  extraImages: string[]
+  tagline: string | null
+  bludNotes: string | null
+  deleteRequestedAt: string | null
 }
 
 type TSiswa = {
@@ -551,6 +557,17 @@ function TeacherDashboardContent() {
             Tutup
           </button>
         </div>
+      )}
+
+      {(activeTab === "dashboard" || activeTab === "antrean") && (
+        <DeleteRequests
+          items={historyRaw.filter((p) => p.deleteRequestedAt)}
+          onLihat={(id) => setDetailProject(historyRaw.find((p) => p.id === id) ?? null)}
+          onSelesai={(pesan) => {
+            setToast(pesan)
+            muat()
+          }}
+        />
       )}
 
       {/* ──────────────── TAB 1: DASHBOARD GURU ──────────────── */}
@@ -1258,6 +1275,8 @@ function TeacherDashboardContent() {
                 </span>
               </div>
 
+              <ExtraImages images={detailProject.extraImages} title={detailProject.title} />
+
               {/* Title & Metadata */}
               <div>
                 <div className="flex items-center gap-2 text-xs text-ink-400 mb-1">
@@ -1278,6 +1297,9 @@ function TeacherDashboardContent() {
                 <h3 className="font-heading text-xl font-bold text-ink leading-snug">
                   {detailProject.title}
                 </h3>
+                {detailProject.tagline && (
+                  <p className="text-sm text-ink-600 mt-1">{detailProject.tagline}</p>
+                )}
               </div>
 
               {/* Student and Advisor Card */}
@@ -1303,6 +1325,15 @@ function TeacherDashboardContent() {
                   {detailProject.summary}
                 </p>
               </div>
+
+              {detailProject.bludNotes && (
+                <div>
+                  <h4 className="text-xs font-bold text-ink-700 uppercase tracking-wider mb-2">
+                    Catatan Kesiapan Produksi (BLUD)
+                  </h4>
+                  <p className="text-xs sm:text-sm text-ink-600">{detailProject.bludNotes}</p>
+                </div>
+              )}
 
               {/* Tech Stack */}
               {detailProject.techStack && detailProject.techStack.length > 0 && (

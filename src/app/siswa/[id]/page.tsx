@@ -111,7 +111,7 @@ export default async function StudentProfilePage({ params }: Props) {
               Kandaga SMKN 13 Bandung.
             </p>
             <Link
-              href="/galeri-karya"
+              href="/gallery"
               className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-[#8B1A2F] text-white rounded-full text-xs sm:text-sm font-bold hover:bg-[#6B1424] transition shadow-xs"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -140,12 +140,12 @@ export default async function StudentProfilePage({ params }: Props) {
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-ink-600">
               <Link href="/" className="hover:text-ink transition-colors">Beranda</Link>
               <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
-              <Link href="/galeri-karya" className="hover:text-ink transition-colors">Galeri Karya</Link>
+              <Link href="/gallery" className="hover:text-ink transition-colors">Galeri Karya</Link>
               <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
               <span className="font-semibold text-ink">{student.name}</span>
             </nav>
             <Link
-              href="/galeri-karya"
+              href="/gallery"
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />

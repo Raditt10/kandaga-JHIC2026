@@ -13,6 +13,8 @@ async function main() {
   await prisma.notifications.deleteMany()
   await prisma.partnerships.deleteMany()
   await prisma.contactRequests.deleteMany()
+  await prisma.internshipApplications.deleteMany()
+  await prisma.internshipPostings.deleteMany()
   await prisma.bookmarks.deleteMany()
   await prisma.projectsBadge.deleteMany()
   await prisma.projectsTool.deleteMany()

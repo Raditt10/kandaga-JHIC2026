@@ -12,7 +12,7 @@ function AdminPengaturanContent() {
   const router = useRouter()
   const tabParam = searchParams.get("tab")
   const [activeTab, setActiveTab] = useState<"profil" | "akun" | "sistem">(
-    tabParam === "profil" ? "profil" : tabParam === "akun" ? "akun" : "sistem"
+    tabParam === "profil" ? "profil" : tabParam === "sistem" ? "sistem" : "akun"
   )
 
   useEffect(() => {
@@ -70,18 +70,7 @@ function AdminPengaturanContent() {
           <KeyRound className="w-4 h-4 text-primary" />
           Akun & Keamanan
         </button>
-        <button
-          type="button"
-          onClick={() => handleTabChange("sistem")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            activeTab === "sistem"
-              ? "bg-white text-ink shadow-xs"
-              : "text-ink-600 hover:text-ink hover:bg-white/50"
-          }`}
-        >
-          <Settings className="w-4 h-4 text-primary" />
-          Pengaturan Sistem
-        </button>
+        {/* Tab "sistem" disembunyikan sampai pengaturannya benar-benar tersimpan. */}
       </div>
 
       {activeTab === "profil" ? (

@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import DashboardLayout from "@/components/DashboardLayout"
+import ExtraImages from "@/components/ui/ExtraImages"
 import {
   AVATAR_CACHE_BASE,
   PROFILE_CACHE_BASE,
@@ -51,8 +52,11 @@ interface StudentDetailProject {
   status: string
   score: number | null
   reviewNotes: string | null
+  deleteRequestedAt: string | null
   coverImage: string | null
   galleryImages: string[]
+  tagline?: string
+  bludNotes?: string
   tools: string[]
   solutionHighlights?: string[]
   isPrivate: boolean
@@ -196,6 +200,13 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Gagal menghapus karya.")
+      if (data.requested) {
+        // Belum terhapus: menunggu keputusan guru, jadi tetap di halaman ini.
+        setProject({ ...project, deleteRequestedAt: new Date().toISOString() })
+        setShowRequestDeleteModal(false)
+        setDeleting(false)
+        return
+      }
       router.push("/student?tab=karya-saya&deleted=true")
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Gagal menghapus karya.")
@@ -251,6 +262,11 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
                 )}
               </div>
 
+              <ExtraImages
+                images={project.galleryImages.filter((url) => url !== project.coverImage)}
+                title={project.title}
+              />
+
               {/* Tanggal & Status Kurasi (Menggantikan posisi Nilai: belum dinilai) */}
               <div className="flex items-center justify-between p-3 rounded-2xl bg-ink-100 border border-ink-150 text-xs">
                 <div className="flex items-center gap-1.5 text-ink-600">
@@ -267,6 +283,11 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-[11px] font-bold">
                       <AlertCircle className="w-3 h-3" />
                       <span>Perlu Revisi</span>
+                    </span>
+                  ) : project.status === "rejected" ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-full text-[11px] font-bold">
+                      <AlertCircle className="w-3 h-3" />
+                      <span>Ditolak</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[11px] font-bold">
@@ -365,6 +386,7 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
                 <h2 className="text-lg sm:text-xl font-heading font-bold text-ink leading-snug">
                   {project.title}
                 </h2>
+                {project.tagline && <p className="text-sm text-ink-600 mt-1">{project.tagline}</p>}
               </div>
 
               <div className="pt-2 space-y-2">
@@ -442,6 +464,12 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
                               <p className="text-xs text-amber-700 mt-0.5">
                                 Estimasi harga:{" "}
                                 <span className="font-semibold">Rp {bludEstimasi}</span>
+                              </p>
+                            )}
+                            {project.bludNotes && (
+                              <p className="text-xs text-amber-700 mt-0.5">
+                                Catatan kesiapan produksi:{" "}
+                                <span className="font-semibold">{project.bludNotes}</span>
                               </p>
                             )}
                             <p className="text-[11px] text-amber-600/80 mt-1.5 leading-relaxed">
@@ -527,16 +555,28 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                <Link
-                  href={`/student/create-project?edit=${project.id}`}
-                  className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition shadow-xs cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>{project.isPrivate || project.status === "private" ? "Edit Draft Karya" : "Edit Karya"}</span>
-                </Link>
+              {isApproved && (
+                <p className="text-xs text-ink-600 leading-relaxed">
+                  Karya ini sudah disetujui guru, jadi isinya terkunci. Untuk memperbaruinya, unggah sebagai karya baru.
+                </p>
+              )}
 
-                {isApproved ? (
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                {!isApproved && (
+                  <Link
+                    href={`/student/create-project?edit=${project.id}`}
+                    className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>{project.isPrivate || project.status === "private" ? "Edit Draft Karya" : "Edit Karya"}</span>
+                  </Link>
+                )}
+
+                {isApproved && project.deleteRequestedAt ? (
+                  <p role="status" className="w-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                    Permintaan hapus dikirim {formatTanggal(project.deleteRequestedAt)} dan menunggu keputusan guru. Karya tetap tayang sampai disetujui.
+                  </p>
+                ) : isApproved ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -629,7 +669,7 @@ export default function StudentProjectDetailPage({ params }: PageProps) {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-ink">Ajukan Hapus Karya</h3>
                 <p className="text-xs text-ink-600 leading-relaxed">
-                  Karya ini telah <strong className="text-emerald-700 font-semibold">terverifikasi resmi oleh guru pembimbing</strong>. Untuk mengonfirmasi pengajuan hapus karya ini, silakan ketik nama karya di bawah ini secara persis.
+                  Karya ini telah <strong className="text-emerald-700 font-semibold">terverifikasi resmi oleh guru pembimbing</strong>, jadi penghapusannya perlu persetujuan guru. Karya tetap tayang sampai disetujui. Untuk mengonfirmasi pengajuan hapus karya ini, silakan ketik nama karya di bawah ini secara persis.
                 </p>
               </div>
             </div>

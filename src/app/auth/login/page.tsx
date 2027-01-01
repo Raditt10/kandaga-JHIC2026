@@ -5,7 +5,8 @@ import Link from "next/link"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { signIn } from "next-auth/react"
-import { getDashboardUrl } from "@/lib/auth"
+import { EMAIL_BELUM_VERIFIKASI, getDashboardUrl } from "@/lib/auth"
+import { kirimAuth } from "@/components/auth/AuthCard"
 import { Eye, EyeOff, AlertCircle, ArrowLeft } from "lucide-react"
 
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -41,11 +42,15 @@ function LoginFormContent() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [belumVerifikasi, setBelumVerifikasi] = useState(false)
+  const [info, setInfo] = useState("")
 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+    setInfo("")
+    setBelumVerifikasi(false)
     setLoading(true)
 
     try {
@@ -56,7 +61,13 @@ function LoginFormContent() {
       })
 
       if (res?.error) {
-        setError("Kredensial tidak valid. Silakan periksa email/username dan password Anda.")
+        const pending = res.error === EMAIL_BELUM_VERIFIKASI
+        setBelumVerifikasi(pending)
+        setError(
+          pending
+            ? "Email Anda belum diverifikasi. Buka tautan yang kami kirim saat mendaftar."
+            : "Kredensial tidak valid. Silakan periksa email/username dan password Anda."
+        )
         setLoading(false)
         return
       }
@@ -99,6 +110,13 @@ function LoginFormContent() {
       setError("Terjadi kesalahan saat masuk. Silakan coba lagi.")
       setLoading(false)
     }
+  }
+
+  const kirimUlang = async () => {
+    setBelumVerifikasi(false)
+    const hasil = await kirimAuth("/api/auth/verifikasi", { identifier })
+    setError(hasil.ok ? "" : hasil.text)
+    setInfo(hasil.ok ? hasil.text : "")
   }
 
   return (
@@ -180,6 +198,20 @@ function LoginFormContent() {
                 <span>{error}</span>
               </div>
             )}
+            {belumVerifikasi && (
+              <button
+                type="button"
+                onClick={kirimUlang}
+                className="mb-5 -mt-2 block text-xs font-semibold text-[#a61743] underline underline-offset-2 hover:text-[#8B1A2F] transition cursor-pointer"
+              >
+                Kirim ulang email verifikasi
+              </button>
+            )}
+            {info && (
+              <p role="status" className="mb-5 p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+                {info}
+              </p>
+            )}
 
             {/* Google OAuth Button */}
             <button
@@ -218,9 +250,12 @@ function LoginFormContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-                  Kata Sandi
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-zinc-700">Kata Sandi</label>
+                  <Link href="/auth/lupa-sandi" className="text-xs font-medium text-[#a61743] hover:underline transition">
+                    Lupa kata sandi?
+                  </Link>
+                </div>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}

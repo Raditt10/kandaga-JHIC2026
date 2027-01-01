@@ -6,7 +6,8 @@
  * isinya pun konfigurasi platform dengan state lokal (tanpa API).
  *
  * GET   → data akun + ringkasan profil sesuai peran
- * PATCH → ubah nama tampilan, atau ubah kata sandi (wajib kata sandi lama)
+ * PATCH → ubah nama tampilan, ubah kata sandi (wajib kata sandi lama), atau
+ *         mulai (`linkGoogle`) / putuskan (`unlinkGoogle`) tautan akun Google
  *
  * Catatan: kolom `username` di database menyimpan nama akun DAN dipakai
  * sebagai salah satu cara login, jadi mengganti nama berarti mengganti
@@ -14,10 +15,12 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { audit } from "@/lib/activity";
+import { GOOGLE_LINK_COOKIE } from "@/lib/auth-options";
 
 const ALL_ROLES = ["student", "teacher", "company", "bkk", "admin"];
 const MIN_NAMA = 3;
@@ -38,6 +41,7 @@ export async function GET() {
         id: true,
         name: true,
         email: true,
+        googleEmail: true,
         status: true,
         createdAt: true,
         studentProfile: {
@@ -80,17 +84,6 @@ export async function GET() {
       );
     }
 
-    let googleEmail: string | null = null;
-    try {
-      const userRows = await prisma.$queryRaw<Array<{ google_email: string | null }>>`
-        SELECT google_email FROM users WHERE id = ${auth.userId}::uuid LIMIT 1
-      `;
-      googleEmail = userRows[0]?.google_email ?? null;
-    } catch {
-      // Kolom google_email mungkin belum ada di database produksi
-      googleEmail = null;
-    }
-
     const { getCache } = await import("@/lib/redis");
     const cachedAvatar = await getCache<string>(`cache:user:avatar:${user.id}`);
     const rawPhoto = user.studentProfile?.photoUrl || cachedAvatar || null;
@@ -103,7 +96,7 @@ export async function GET() {
           id: user.id,
           nama: user.name,
           email: user.email,
-          googleEmail,
+          googleEmail: user.googleEmail,
           photoUrl,
           role: auth.role,
           status: user.status,
@@ -131,14 +124,13 @@ export async function PATCH(req: NextRequest) {
       typeof body.passwordLama === "string" ? body.passwordLama : undefined;
     const passwordBaru =
       typeof body.passwordBaru === "string" ? body.passwordBaru : undefined;
-    const googleEmailInput =
-      typeof body.googleEmail === "string" ? body.googleEmail.trim() : undefined;
+    const linkGoogle = body.linkGoogle === true;
     const unlinkGoogle = body.unlinkGoogle === true;
 
     if (
       nama === undefined &&
       passwordBaru === undefined &&
-      googleEmailInput === undefined &&
+      !linkGoogle &&
       !unlinkGoogle
     ) {
       return NextResponse.json(
@@ -149,86 +141,35 @@ export async function PATCH(req: NextRequest) {
 
     // ── Handle Tautan Akun Google ───────────────────────────────────────────
     if (unlinkGoogle) {
-      try {
-        await prisma.$executeRaw`
-          UPDATE users SET google_email = NULL WHERE id = ${auth.userId}::uuid
-        `;
-        await audit({
-          userId: auth.userId,
-          action: "akun.putus_google",
-          entity: "users",
-          entityId: auth.userId,
-          data: {},
-        });
-        return NextResponse.json(
-          {
-            success: true,
-            pesan: "Tautan akun Google berhasil diputuskan.",
-            googleEmail: null,
-          },
-          { status: 200 }
-        );
-      } catch (unlinkErr) {
-        console.error("unlinkGoogle error:", unlinkErr);
-        return NextResponse.json(
-          { error: "Fitur tautan akun Google belum siap di database server." },
-          { status: 500 }
-        );
-      }
+      await prisma.users.update({ where: { id: auth.userId }, data: { googleEmail: null } });
+      await audit({
+        userId: auth.userId,
+        action: "akun.putus_google",
+        entity: "users",
+        entityId: auth.userId,
+        data: {},
+      });
+      return NextResponse.json({ success: true, pesan: "Tautan akun Google berhasil diputuskan." });
     }
 
-    if (googleEmailInput !== undefined) {
-      const targetGoogleEmail = googleEmailInput.toLowerCase();
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(targetGoogleEmail)) {
+    // Alamatnya tidak diterima dari sini: pengguna harus masuk ke Google dulu, lalu
+    // callback `signIn` di auth-options yang menyimpannya.
+    if (linkGoogle) {
+      if (!process.env.GOOGLE_CLIENT_ID) {
         return NextResponse.json(
-          { error: "Format alamat akun Google / Gmail tidak valid." },
-          { status: 400 }
+          { error: "Login Google belum diaktifkan di server." },
+          { status: 503 }
         );
       }
-
-      try {
-        // Pastikan email ini belum dipakai oleh akun lain di sistem
-        const conflicting = await prisma.$queryRaw<Array<{ id: string }>>`
-          SELECT id FROM users
-          WHERE (email = ${targetGoogleEmail}::citext OR google_email = ${targetGoogleEmail})
-            AND id != ${auth.userId}::uuid
-          LIMIT 1
-        `;
-        if (conflicting.length > 0) {
-          return NextResponse.json(
-            { error: "Alamat akun Google ini sudah tertaut dengan pengguna lain." },
-            { status: 409 }
-          );
-        }
-
-        await prisma.$executeRaw`
-          UPDATE users SET google_email = ${targetGoogleEmail} WHERE id = ${auth.userId}::uuid
-        `;
-
-        await audit({
-          userId: auth.userId,
-          action: "akun.tautkan_google",
-          entity: "users",
-          entityId: auth.userId,
-          data: { googleEmail: targetGoogleEmail },
-        });
-
-        return NextResponse.json(
-          {
-            success: true,
-            pesan: "Akun Google berhasil ditautkan! Anda kini dapat masuk menggunakan akun Google ini.",
-            googleEmail: targetGoogleEmail,
-          },
-          { status: 200 }
-        );
-      } catch (linkErr) {
-        console.error("linkGoogle error:", linkErr);
-        return NextResponse.json(
-          { error: "Gagal menautkan akun Google. Pastikan kolom google_email telah dibuat di database server." },
-          { status: 500 }
-        );
-      }
+      (await cookies()).set({
+        ...GOOGLE_LINK_COOKIE,
+        value: auth.userId,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NEXTAUTH_URL?.startsWith("https://") ?? false,
+        maxAge: 5 * 60,
+      });
+      return NextResponse.json({ success: true });
     }
 
     const data: { name?: string; passwordHash?: string } = {};

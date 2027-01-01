@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth-options"
 import prisma from "@/lib/prisma"
+import { notify } from "@/lib/activity"
 
 /**
  * GET /api/bkk/verifikasi
@@ -129,6 +130,15 @@ export async function PATCH(req: Request) {
       }
       throw dbErr
     }
+
+    await notify({
+      userId,
+      type:    "verifikasi",
+      title:   action === "setujui" ? "Akun perusahaan disetujui" : "Pengajuan akun ditolak",
+      content: action === "setujui"
+        ? "BKK telah memverifikasi akun Anda. Anda sudah bisa menjelajahi katalog dan mengajukan minat."
+        : `Pengajuan akun Anda ditolak BKK. Alasan: ${catatan.trim()}`,
+    })
 
     return NextResponse.json({
       message: action === "setujui"

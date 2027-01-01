@@ -10,8 +10,8 @@
  * untuk warna netral, `primary` untuk aksen).
  *
  * API komponen dipertahankan (`children`, `pageTitle`) supaya keempat halaman
- * /bkk/* tidak perlu diubah. Menu tetap 4: Dashboard, Verifikasi Akun,
- * Antrian Kontak, Manajemen Mitra.
+ * /bkk/* tidak perlu diubah. Menu: Dashboard, Verifikasi Akun, Antrian Kontak,
+ * Lowongan Magang, Manajemen Mitra.
  *
  * Heading hierarchy halaman yang memakai layout ini tetap:
  *   navbar/sidebar: landmark navigation (bukan heading)
@@ -22,6 +22,7 @@ import React from "react"
 import {
   Briefcase,
   Building2,
+  ClipboardList,
   LayoutDashboard,
   MessageSquare,
   Settings,
@@ -52,6 +53,12 @@ const NAV_ITEMS: ShellNavItem[] = [
     label: "Antrian Kontak",
     href: "/bkk/kontak",
     icon: MessageSquare,
+  },
+  {
+    key: "lowongan",
+    label: "Lowongan Magang",
+    href: "/bkk/lowongan",
+    icon: ClipboardList,
   },
   {
     key: "mitra",
