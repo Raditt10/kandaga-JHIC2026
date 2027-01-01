@@ -43,6 +43,7 @@ export async function GET(req: Request) {
             name: true,
             email: true,
             status: true,
+            emailPending: true,
           },
         },
       },
@@ -65,6 +66,7 @@ export async function GET(req: Request) {
       verifiedAt: company.verifiedAt ? company.verifiedAt.toISOString() : null,
       contactName: company.user.name,
       email: company.user.email,
+      emailPending: company.user.emailPending,
     })
   } catch (err) {
     console.error("[/api/mitra/status]", err)

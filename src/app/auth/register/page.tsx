@@ -71,6 +71,12 @@ export default function RegisterPage() {
         return
       }
 
+      if (data.perluVerifikasi) {
+        setSuccess("Registrasi berhasil! Buka tautan verifikasi yang kami kirim ke email Anda, lalu masuk.")
+        setLoading(false)
+        return
+      }
+
       setSuccess("Registrasi berhasil! Menghubungkan ke dashboard Anda...")
 
       // Auto sign-in setelah registrasi sukses
@@ -232,7 +238,7 @@ export default function RegisterPage() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || success !== ""}
                 className="w-full bg-[#242c4b] hover:bg-[#1a2038] text-white py-3 rounded-md text-sm font-semibold transition-colors duration-150 flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer mt-1 shadow-xs"
               >
                 {loading ? (

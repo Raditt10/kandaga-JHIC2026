@@ -1,5 +1,5 @@
 /**
- * Pembatas permintaan per IP untuk endpoint publik.
+ * Pembatas permintaan untuk endpoint publik.
  * shortcut: dihitung di memori satu proses; pindahkan ke Redis kalau servernya lebih dari satu.
  */
 const WINDOW_MS = 10 * 60 * 1000
@@ -11,7 +11,11 @@ export function rateLimit(req: Request, nama: string, max: number): number {
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     req.headers.get("x-real-ip") ||
     "unknown"
-  const key = `${nama}:${ip}`
+  return batasi(`${nama}:${ip}`, max)
+}
+
+/** Sama seperti `rateLimit`, untuk kunci selain IP (mis. per akun). */
+export function batasi(key: string, max: number): number {
   const now = Date.now()
   const entry = store.get(key)
 

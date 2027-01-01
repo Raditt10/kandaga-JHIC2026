@@ -3,7 +3,9 @@ import bcrypt from "bcryptjs"
 import prisma from "@/lib/prisma"
 import { Role } from "@prisma/client"
 import { hapusDokumen, simpanDokumen } from "@/lib/dokumen-mitra"
+import { emailAktif } from "@/lib/email"
 import { rateLimit } from "@/lib/rate-limit"
+import { kirimTautanVerifikasi } from "@/lib/tautan-email"
 
 /**
  * POST /api/mitra/daftar
@@ -105,6 +107,7 @@ export async function POST(req: Request) {
           name:         namaKontak.trim(),
           email:        email.trim().toLowerCase(),
           passwordHash,
+          emailPending: emailAktif(),
           role:         Role.Company,
           status:       "aktif",
         },
@@ -121,8 +124,9 @@ export async function POST(req: Request) {
         },
       })
 
-      return { userId: user.id, companyName: company.name }
+      return { user, userId: user.id, companyName: company.name }
     })
+    if (result.user.emailPending) kirimTautanVerifikasi(result.user)
 
     return NextResponse.json(
       {

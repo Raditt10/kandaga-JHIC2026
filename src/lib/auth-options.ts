@@ -20,7 +20,7 @@ import GithubProvider from "next-auth/providers/github"
 import CredentialsProvider from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import prisma from "@/lib/prisma"
-import { getDashboardUrl, normalizeRole } from "@/lib/auth"
+import { EMAIL_BELUM_VERIFIKASI, getDashboardUrl, normalizeRole } from "@/lib/auth"
 import { audit } from "@/lib/activity"
 
 /**
@@ -93,6 +93,7 @@ export const authOptions: NextAuthOptions = {
 
         const isValid = await bcrypt.compare(credentials.password, user.passwordHash)
         if (!isValid) throw new Error("Password salah.")
+        if (user.emailPending) throw new Error(EMAIL_BELUM_VERIFIKASI)
 
         const role = normalizeRole(user.role)
 
@@ -163,7 +164,7 @@ export const authOptions: NextAuthOptions = {
 
         if ((account?.provider === "google" || account?.provider === "github") && userEmail) {
           try {
-            const select = { id: true, role: true, email: true, name: true } as const
+            const select = { id: true, role: true, email: true, name: true, emailPending: true } as const
             const isGoogle = account.provider === "google"
 
             // Tautan Google didahulukan: itu dibuktikan lewat Google, sedangkan `email`
@@ -190,6 +191,15 @@ export const authOptions: NextAuthOptions = {
               await prisma.users.updateMany({
                 where: { id: dbUser.id, googleEmail: null },
                 data: { googleEmail: userEmail },
+              })
+            }
+
+            if (dbUser.emailPending) {
+              // Pemilik email baru terbukti sekarang, jadi kata sandi dari pendaftar
+              // yang belum terbukti dibatalkan supaya tidak bisa dipakai masuk.
+              await prisma.users.update({
+                where: { id: dbUser.id },
+                data: { emailPending: false, passwordHash: "" },
               })
             }
 

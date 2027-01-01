@@ -20,6 +20,7 @@ export default function MitraMenungguPage() {
   const [isAllowed, setIsAllowed] = useState<boolean | null>(null);
   const [companyName, setCompanyName] = useState<string>("");
   const [liveStatus, setLiveStatus] = useState<"pending" | "disetujui" | "ditolak">("pending");
+  const [emailPending, setEmailPending] = useState(false);
   const [catatanVerifikasi, setCatatanVerifikasi] = useState<string | null>(null);
 
   // 1. Validasi izin akses (hanya boleh jika baru mendaftar atau memiliki akun pending)
@@ -80,6 +81,7 @@ export default function MitraMenungguPage() {
           if (data.companyName) {
             setCompanyName(data.companyName);
           }
+          setEmailPending(data.emailPending === true);
           if (data.status) {
             setLiveStatus(data.status);
           }
@@ -239,6 +241,12 @@ export default function MitraMenungguPage() {
                   </div>
                 )}
               </>
+            )}
+
+            {emailPending && liveStatus !== "ditolak" && (
+              <p role="status" className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 mb-5 leading-relaxed">
+                Buka tautan verifikasi yang kami kirim ke email Anda. Akun baru bisa dipakai masuk setelah email diverifikasi.
+              </p>
             )}
 
             {/* Stepper / Timeline Card */}

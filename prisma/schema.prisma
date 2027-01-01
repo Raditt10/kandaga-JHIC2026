@@ -24,6 +24,8 @@ model Users {
   /// Alamat Google yang ditautkan; hanya diisi dari login Google, bukan ketikan pengguna
   googleEmail  String?  @unique @map("google_email") @db.Citext
   passwordHash String   @map("password_hash")
+  /// true = pendaftar baru yang belum membuka tautan verifikasi; belum bisa login dengan kata sandi
+  emailPending Boolean  @default(false) @map("email_pending")
   status       String   @default("aktif")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
