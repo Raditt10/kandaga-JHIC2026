@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
@@ -11,9 +11,19 @@ export interface NavbarProps {
   onSelectCategory?: (category: string) => void;
 }
 
+const MENU_MOBILE = [
+  { nav: "Beranda", id: "hero" },
+  { nav: "Karya Kami", id: "galeri-section" },
+  { nav: "Tentang Kami", id: "tentang-section" },
+  { nav: "Jurusan", id: "jurusan-section" },
+  { nav: "Mitra Perusahaan", id: "industri-section" },
+  { nav: "Kontak", id: "footer" },
+];
+
 export default function Navbar({ onOpenLogin }: NavbarProps) {
   const [activeNav, setActiveNav] = useState("Beranda");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -185,7 +195,7 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
         </div>
 
         {/* Right Action: Mitra Perusahaan + Profile Avatar or Login Button */}
-        <div className="flex items-center gap-4 sm:gap-6">
+        <div className="flex items-center gap-2 lg:gap-6">
           <button
             type="button"
             onClick={() => {
@@ -209,7 +219,7 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
                 onOpenLogin();
               }
             }}
-            className="bg-gradient-to-r from-[#891337] to-[#a61743] hover:from-[#76102f] hover:to-[#92143b] text-white px-5 sm:px-6 py-2 rounded-full text-xs font-bold tracking-wide transition-all duration-200 shadow-md shadow-[#891337]/25 hover:shadow-lg hover:shadow-[#891337]/35 cursor-pointer active:scale-95"
+            className="bg-gradient-to-r from-[#891337] to-[#a61743] hover:from-[#76102f] hover:to-[#92143b] text-white px-5 sm:px-6 py-2 rounded-full text-xs font-bold tracking-wide transition-all duration-200 shadow-md shadow-[#891337]/25 hover:shadow-lg hover:shadow-[#891337]/35 cursor-pointer active:scale-95 max-lg:from-[#8B1A2F] max-lg:to-[#8B1A2F] max-lg:shadow-none max-lg:font-semibold"
           >
             Masuk
           </Link>
@@ -217,88 +227,88 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
           {/* Mobile Hamburger toggle */}
           <button
             type="button"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-1.5 text-zinc-700 hover:text-black rounded-full cursor-pointer"
+            onClick={() => {
+              menuRef.current?.showModal();
+              setIsMobileMenuOpen(true);
+            }}
+            className="lg:hidden -my-2 -mr-2.5 flex h-11 w-11 items-center justify-center text-zinc-700 hover:text-black rounded-full cursor-pointer"
             aria-label="Buka menu navigasi"
+            aria-haspopup="dialog"
+            aria-controls="menu-mobile"
             aria-expanded={isMobileMenuOpen}
           >
-            {isMobileMenuOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
+            <Menu className="w-5 h-5" />
           </button>
         </div>
       </div>
 
-      {/* Mobile Dropdown Panel */}
-      {isMobileMenuOpen && (
-        <div className="kandaga-island-terang lg:hidden mt-2 bg-white/95 backdrop-blur-xl border border-zinc-200/80 rounded-3xl p-4 shadow-xl space-y-2 animate-in fade-in duration-200">
-          {["Beranda", "Karya Kami", "Tentang Kami", "Jurusan", "Kontak"].map(
-            (item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => {
-                  setActiveNav(item);
-                  setIsMobileMenuOpen(false);
-                  if (item === "Beranda") {
-                    if (pathname === "/") {
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    } else {
-                      router.push("/");
-                    }
-                  } else if (item === "Karya Kami") {
-                    navigateToSection("galeri-section");
-                  } else if (item === "Tentang Kami") {
-                    navigateToSection("tentang-section");
-                  } else if (item === "Jurusan") {
-                    navigateToSection("jurusan-section");
-                  } else if (item === "Kontak") {
-                    if (pathname !== "/") {
-                      router.push("/#footer");
-                    } else {
-                      document.getElementById("footer")?.scrollIntoView({ behavior: "smooth" });
-                    }
-                  }
-                }}
-                className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-semibold transition ${
-                  activeNav === item
-                    ? "bg-gradient-to-r from-[#891337] to-[#a61743] text-white"
-                    : "text-zinc-700 hover:bg-zinc-100"
-                }`}
-              >
-                {item}
-              </button>
-            )
-          )}
-          <div className="pt-2 border-t border-zinc-100 flex items-center justify-between px-2">
+      {/* Panel menu mobile. <dialog> modal: Escape, kunci fokus, dan latar gelapnya dari browser. */}
+      <dialog
+        id="menu-mobile"
+        ref={menuRef}
+        aria-label="Menu navigasi"
+        data-lenis-prevent="true"
+        onClose={() => setIsMobileMenuOpen(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) menuRef.current?.close();
+        }}
+        className="kandaga-island-terang m-0 ml-auto h-dvh max-h-none w-80 max-w-[85vw] bg-[#fff] p-0 shadow-2xl transition-[translate,display,overlay] transition-discrete duration-300 ease-out translate-x-full open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/50 motion-reduce:transition-none"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#f4f4f5] pl-6 pr-3">
+            <span className="text-base font-bold tracking-tight text-[#8B1A2F]">KANDAGA</span>
             <button
               type="button"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                navigateToSection("industri-section");
-              }}
-              className="text-xs font-bold text-zinc-700 hover:text-zinc-950"
+              onClick={() => menuRef.current?.close()}
+              aria-label="Tutup menu navigasi"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-700 hover:text-black cursor-pointer"
             >
-              Mitra Perusahaan
+              <X className="w-5 h-5" />
             </button>
+          </div>
+
+          <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-6 py-2 divide-y divide-zinc-100">
+            {MENU_MOBILE.map(({ nav, id }) => {
+              const aktif = pathname === "/" && activeNav === nav;
+              return (
+                <button
+                  key={nav}
+                  type="button"
+                  aria-current={aktif ? "location" : undefined}
+                  onClick={() => {
+                    setActiveNav(nav);
+                    menuRef.current?.close();
+                    if (nav !== "Beranda") navigateToSection(id);
+                    else if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
+                    else router.push("/");
+                  }}
+                  className={`block w-full min-h-13 text-left text-base transition-colors cursor-pointer ${
+                    aktif ? "font-semibold text-[#8B1A2F]" : "font-medium text-zinc-700 hover:text-zinc-950"
+                  }`}
+                >
+                  {nav}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="shrink-0 border-t border-[#f4f4f5] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <Link
               href="/auth/login"
               onClick={(e) => {
-                setIsMobileMenuOpen(false);
+                menuRef.current?.close();
                 if (onOpenLogin) {
                   e.preventDefault();
                   onOpenLogin();
                 }
               }}
-              className="bg-[#90133b] text-white px-5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+              className="flex h-12 items-center justify-center rounded-lg bg-[#8B1A2F] text-sm font-semibold text-white transition-colors hover:bg-[#6B1424]"
             >
               Masuk
             </Link>
           </div>
         </div>
-      )}
+      </dialog>
     </header>
   );
 }

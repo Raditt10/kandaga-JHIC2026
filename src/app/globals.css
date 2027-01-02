@@ -89,6 +89,10 @@ html {
 }
 
 /* ── Lenis Smooth Scroll Optimization ── */
+/* Halaman di belakang panel menu mobile tidak ikut bergulir. */
+html:has(#menu-mobile[open]) {
+  overflow-y: hidden;
+}
 html.lenis, html.lenis body {
   height: auto;
 }
@@ -108,6 +112,10 @@ html.lenis, html.lenis body {
 /* Optimasi performa saat scrolling aktif — cegah beban hover & layout thrashing */
 html.lenis.lenis-scrolling {
   pointer-events: none;
+}
+/* Navbar tetap bisa ditekan selama halaman bergulir. */
+html.lenis.lenis-scrolling header {
+  pointer-events: auto;
 }
 
 /* ── Font utility classes ── */

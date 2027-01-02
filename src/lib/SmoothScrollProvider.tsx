@@ -17,16 +17,35 @@ export default function SmoothScrollProvider({
 
   // Reset scroll ke atas saat rute berubah (kecuali jika ada target anchor hash di URL)
   useEffect(() => {
-    if (lenisRef.current?.lenis) {
-      if (window.location.hash) {
-        const target = document.querySelector(window.location.hash);
-        if (target) {
-          lenisRef.current.lenis.scrollTo(target as HTMLElement, { offset: -80 });
-          return;
-        }
-      }
-      lenisRef.current.lenis.scrollTo(0, { immediate: true });
+    const lenis = lenisRef.current?.lenis;
+    if (!lenis) return;
+    const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    if (!target) {
+      lenis.scrollTo(0, { immediate: true });
+      return;
     }
+
+    // Tinggi bagian di atas target baru pas setelah dimuat, jadi posisinya dihitung ulang setiap
+    // halaman berubah tinggi, sampai pengguna menggulir sendiri atau 3 detik berlalu.
+    const pengamat = new ResizeObserver(() => {
+      lenis.resize(); // Lenis memperbarui batas gulirnya terlambat; tanpa ini gulirannya terpotong.
+      lenis.scrollTo(target, { offset: -80 });
+    });
+    const ambilAlih = (e: Event) => {
+      pengamat.disconnect();
+      if (e.type === "wheel") return; // roda sudah ditangani Lenis sendiri
+      lenis.stop(); // membatalkan animasi yang sedang berjalan
+      lenis.start();
+    };
+    pengamat.observe(document.body);
+    const batas = setTimeout(() => pengamat.disconnect(), 3000);
+    const masukan = ["wheel", "pointerdown", "keydown"];
+    masukan.forEach((m) => window.addEventListener(m, ambilAlih, { once: true, passive: true }));
+    return () => {
+      pengamat.disconnect();
+      clearTimeout(batas);
+      masukan.forEach((m) => window.removeEventListener(m, ambilAlih));
+    };
   }, [pathname]);
 
   // Ekspos instance Lenis secara global di window.lenis untuk navigasi terprogram & inspeksi
