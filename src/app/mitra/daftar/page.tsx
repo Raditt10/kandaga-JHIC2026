@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { BIDANG_USAHA } from "@/lib/bidang-usaha";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ACCEPT_DOKUMEN } from "@/lib/upload-types";
@@ -37,17 +38,6 @@ const INITIAL: FormState = {
   namaPerusahaan: "",
   bidang: "",
 };
-
-const BIDANG_OPTIONS = [
-  "Teknologi Informasi & Software",
-  "Manufaktur & Rekayasa Industri",
-  "Kimia, Farmasi & Laboratorium",
-  "Telekomunikasi & Jaringan Komputer",
-  "Pendidikan, Riset & Pelatihan",
-  "Energi & Utilitas",
-  "Konstruksi & Infrastruktur",
-  "Lainnya",
-];
 
 export default function DaftarMitraPage() {
   const router = useRouter();
@@ -182,7 +172,7 @@ export default function DaftarMitraPage() {
       body.set("email", form.email);
       body.set("password", form.password);
       body.set("namaPerusahaan", form.namaPerusahaan);
-      body.set("bidang", form.bidang || BIDANG_OPTIONS[0]);
+      body.set("bidang", form.bidang || BIDANG_USAHA[0]);
       if (dokumen) body.set("dokumen", dokumen);
 
       const res = await fetch("/api/mitra/daftar", { method: "POST", body });
@@ -467,7 +457,7 @@ export default function DaftarMitraPage() {
                     className="w-full px-3.5 py-2.5 rounded-md border border-zinc-200 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#a61743]/15 focus:border-[#a61743] transition bg-white cursor-pointer"
                   >
                     <option value="">Pilih Bidang Industri</option>
-                    {BIDANG_OPTIONS.map((opt) => (
+                    {BIDANG_USAHA.map((opt) => (
                       <option key={opt} value={opt}>
                         {opt}
                       </option>

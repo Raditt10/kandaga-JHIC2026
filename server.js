@@ -16,6 +16,12 @@ app.prepare().then(() => {
   const server = createServer(async (req, res) => {
     try {
       const parsedUrl = parse(req.url, true);
+      // Jalur ter-encode (mis. uploads%2Fx.svg) melewati rewrite ke /api/media yang memasang
+      // header ini, padahal berkasnya tetap tersaji: skrip di SVG unggahan tidak boleh jalan.
+      if (/uploads[\\/]/i.test(unescape(parsedUrl.pathname || ""))) {
+        res.setHeader("Content-Security-Policy", "script-src 'none'");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+      }
       await handle(req, res, parsedUrl);
     } catch (err) {
       console.error("Error occurred handling", req.url, err);

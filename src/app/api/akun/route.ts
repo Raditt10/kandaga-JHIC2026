@@ -234,7 +234,7 @@ export async function PATCH(req: NextRequest) {
           akun: { id: updated.id, nama: updated.name, email: updated.email },
           pesan:
             passwordBaru !== undefined
-              ? "Kata sandi berhasil diubah."
+              ? "Kata sandi berhasil diubah. Perangkat lain harus masuk lagi."
               : "Nama akun berhasil diubah. Gunakan nama baru saat login berikutnya.",
         },
         { status: 200 }
