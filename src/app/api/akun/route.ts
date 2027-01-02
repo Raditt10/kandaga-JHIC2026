@@ -42,6 +42,7 @@ export async function GET() {
         name: true,
         email: true,
         googleEmail: true,
+        photoUrl: true,
         status: true,
         createdAt: true,
         studentProfile: {
@@ -86,7 +87,7 @@ export async function GET() {
 
     const { getCache } = await import("@/lib/redis");
     const cachedAvatar = await getCache<string>(`cache:user:avatar:${user.id}`);
-    const rawPhoto = user.studentProfile?.photoUrl || cachedAvatar || null;
+    const rawPhoto = user.studentProfile?.photoUrl || user.photoUrl || cachedAvatar || null;
     const { isCustomAvatar } = await import("@/lib/avatar");
     const photoUrl = isCustomAvatar(rawPhoto) ? rawPhoto : null;
 

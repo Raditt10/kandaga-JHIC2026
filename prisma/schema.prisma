@@ -26,6 +26,13 @@ model Users {
   passwordHash String   @map("password_hash")
   /// true = pendaftar baru yang belum membuka tautan verifikasi; belum bisa login dengan kata sandi
   emailPending Boolean  @default(false) @map("email_pending")
+  /// Profil guru, BKK, dan admin (siswa: tabel students). Null = belum pernah diisi.
+  phone        String?
+  address      String?
+  bio          String?
+  photoUrl     String?  @map("photo_url")
+  /// NIP petugas BKK atau ID petugas admin; NIP guru ada di tabel teachers
+  staffId      String?  @map("staff_id")
   status       String   @default("aktif")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
