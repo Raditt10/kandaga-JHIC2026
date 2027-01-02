@@ -6,6 +6,7 @@ import { notFound } from "next/navigation"
 import Navbar from "@/components/layout/Navbar"
 import Footer from "@/components/layout/Footer"
 import ProjectCard from "@/components/gallery/ProjectCard"
+import BadgeKarya, { type Badge } from "@/components/gallery/BadgeKarya"
 import {
   ArrowLeft,
   CheckCircle2,
@@ -40,8 +41,7 @@ interface ProjectDetail {
   coverImage: string
   galleryImages: string[]
   status: "featured" | "verified"
-  badgeTier?: "gold" | "silver" | "bronze"
-  badgeLabel?: string
+  badges: Badge[]
   tools: string[]
   studentId: string
   studentName: string
@@ -244,6 +244,8 @@ export default async function ProjectDetailPage({ params }: Props) {
                 Terverifikasi Kurasi Guru
               </span>
             )}
+
+            <BadgeKarya badges={project.badges} />
 
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-ink-100 text-ink-700 border border-ink-150">
               <Calendar className="w-3.5 h-3.5 text-ink-500" />

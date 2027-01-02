@@ -142,7 +142,7 @@ export function mapTeacherProject(p: ProjectWithRelations) {
     techStack: p.tools.map((t) => t.name || t.tool?.name).filter(Boolean),
     // Badge yang sudah diberikan guru (maks 1 badge per tier, dan tier unik per karya).
     badges: p.badges
-      .filter((b) => b.badge !== null)
+      .filter((b) => b.badge !== null && b.badge.tier !== "industri") // milik BKK
       .map((b) => ({
         badgeId:   b.badge!.id,
         name:      b.badge!.name,

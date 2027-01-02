@@ -24,6 +24,7 @@ import prisma from "@/lib/prisma"
 import { requireTeacher } from "@/lib/api-auth"
 import { resolveTeacherScope } from "@/lib/teacher-scope"
 import { audit } from "@/lib/activity"
+import { invalidateGalleryCache } from "@/lib/redis"
 
 const TEACHER_TIERS = ["gold", "silver", "bronze"] as const
 type TeacherTier = (typeof TEACHER_TIERS)[number]
@@ -104,6 +105,7 @@ export async function POST(
         entityId: projectId,
         data: { title: project.title, removedCount: deleted.count },
       })
+      await invalidateGalleryCache().catch((e) => console.warn("Cache galeri gagal dibersihkan:", e))
 
       return NextResponse.json({
         success: true,
@@ -150,7 +152,6 @@ export async function POST(
 
     // Invalidate gallery cache agar Vitrine Card langsung memperlihatkan badge baru
     try {
-      const { invalidateGalleryCache } = await import("@/lib/redis")
       await invalidateGalleryCache()
     } catch {
       /* cache miss tidak memblokir respons */
@@ -158,7 +159,7 @@ export async function POST(
 
     // Kembalikan semua badge karya setelah perubahan
     const updatedBadges = await prisma.projectsBadge.findMany({
-      where: { projectId },
+      where: { projectId, badge: { tier: { in: [...TEACHER_TIERS] } } },
       include: { badge: true },
     })
 

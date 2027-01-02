@@ -60,6 +60,7 @@ export async function GET(
           select: { tool: { select: { name: true } }, name: true },
         },
         badges: {
+          orderBy: { badgeId: "asc" },
           select: { badge: { select: { tier: true, name: true } }, awardedAt: true },
         },
         mainFeatures: {
@@ -109,7 +110,6 @@ export async function GET(
     const slug = typeToSlug(String(dbProject.type))
     const label = typeToLabel(String(dbProject.type))
     const coverImage = dbProject.coverImage ?? dbProject.media[0]?.url ?? "/images/preview-rpl.jpg"
-    const topBadge = dbProject.badges[0]?.badge ?? null
 
     const project = {
       id: dbProject.id,
@@ -128,8 +128,7 @@ export async function GET(
       coverImage,
       galleryImages: dbProject.media.length > 0 ? dbProject.media.map((m) => m.url) : [coverImage],
       status: "verified" as const,
-      badgeTier: topBadge ? (topBadge.tier as "gold" | "silver" | "bronze") : undefined,
-      badgeLabel: topBadge?.name ?? undefined,
+      badges: dbProject.badges.map((b) => ({ tier: b.badge.tier, nama: b.badge.name })),
       tools: dbProject.tools.map((t) => t.name || t.tool.name),
       studentId: dbProject.studentId,
       studentName: dbProject.student?.user?.name ?? "Siswa SMKN 13",

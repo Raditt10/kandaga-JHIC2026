@@ -81,7 +81,7 @@ export async function GET(req: Request) {
             },
           },
           media:  { orderBy: { order: "asc" }, take: 1 },
-          badges: { include: { badge: true } },
+          badges: { orderBy: { badgeId: "asc" }, include: { badge: true } },
         },
       }),
       prisma.projects.count({ where }),

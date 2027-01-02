@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, CheckCircle2, Lock, Sparkles, Eye } from "lucide-react";
 import type { JurusanSlug } from "@/types";
+import BadgeKarya, { type Badge } from "./BadgeKarya";
 
 export interface ProjectCardProps {
   project: {
@@ -21,8 +22,7 @@ export interface ProjectCardProps {
     coverImage: string;
     galleryImages?: string[];
     status?: "verified" | "featured";
-    badgeTier?: "gold" | "silver" | "bronze";
-    badgeLabel?: string;
+    badges?: Badge[];
     tools: string[];
     studentId: string;
     studentName: string;
@@ -123,6 +123,12 @@ export default function ProjectCard({ project }: ProjectCardProps) {
 
       {/* ── Card Content ── */}
       <div className="flex flex-col flex-1 p-5 sm:p-6">
+        {project.badges && project.badges.length > 0 && (
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
+            <BadgeKarya badges={project.badges} />
+          </div>
+        )}
+
         {/* Project Title */}
         <h3 className="font-heading text-lg font-bold text-ink group-hover:text-primary transition-colors line-clamp-1">
           {project.title}

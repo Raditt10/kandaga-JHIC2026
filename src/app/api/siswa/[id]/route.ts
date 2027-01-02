@@ -100,6 +100,7 @@ export async function GET(
               select: { tool: { select: { name: true } }, name: true },
             },
             badges: {
+              orderBy: { badgeId: "asc" },
               select: {
                 badge: { select: { tier: true, name: true } },
                 awardedAt: true,
@@ -146,8 +147,6 @@ export async function GET(
       const slug = typeToSlug(String(p.type))
       const label = typeToLabel(String(p.type))
       const coverImage = p.coverImage ?? p.media[0]?.url ?? "/images/preview-rpl.jpg"
-      const topBadge = p.badges[0]?.badge ?? null
-
       return {
         id: p.id,
         title: p.title,
@@ -164,8 +163,7 @@ export async function GET(
         coverImage,
         galleryImages: p.media.length > 0 ? p.media.map((m) => m.url) : [coverImage],
         status: (p.status === "featured" ? "featured" : "verified") as "featured" | "verified",
-        badgeTier: topBadge ? (topBadge.tier as "gold" | "silver" | "bronze") : undefined,
-        badgeLabel: topBadge?.name ?? undefined,
+        badges: p.badges.map((b) => ({ tier: b.badge.tier, nama: b.badge.name })),
         tools: p.tools.map((t) => t.name || t.tool.name),
         studentId: studentRow.userId,
         studentName: studentRow.user.name,

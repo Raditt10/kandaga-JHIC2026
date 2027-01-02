@@ -107,6 +107,7 @@ export async function GET(req: Request) {
               },
             },
             media: { take: 1, orderBy: { order: "asc" } },
+            badges: { where: { badge: { tier: "industri" } }, select: { badgeId: true } },
           },
         },
       },
@@ -135,6 +136,7 @@ export async function GET(req: Request) {
         jurusanNama:  r.project.student.major.name,
         siswaNama:    r.project.student.user.name,
         year:         r.project.year,
+        diminatiIndustri: r.project.badges.length > 0,
       },
     }))
 
