@@ -18,9 +18,9 @@ import { useCallback, useEffect, useState } from "react";
 import BKKLayout from "@/components/bkk/BKKLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
-  ShieldCheck, Clock, Loader2, AlertCircle,
-  CheckCircle2, XCircle, Eye, ExternalLink,
-} from "lucide-react";
+  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Modal, Notice,
+  PageHeader, Quote, TABLE, TD, TH,
+} from "@/components/dashboard/kit";
 
 type AntrianItem = {
   userId:         string;
@@ -80,147 +80,72 @@ function DetailModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+    <Modal
+      title={item.namaPerusahaan}
+      onClose={onClose}
+      footer={
+        showTolak ? (
+          <>
+            <button
+              type="button"
+              onClick={() => { setShowTolak(false); setCatatan(""); setError(""); }}
+              className={BTN_SECONDARY}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={loading || catatan.trim().length < 10}
+              onClick={() => handleAction("tolak")}
+              className={BTN_DANGER}
+            >
+              {loading ? "Memproses…" : "Konfirmasi Tolak"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onClose} className={`${BTN_SECONDARY} mr-auto`}>Tutup</button>
+            <button type="button" onClick={() => setShowTolak(true)} className={BTN_DANGER}>Tolak</button>
+            <button type="button" disabled={loading} onClick={() => handleAction("setujui")} className={BTN_PRIMARY}>
+              {loading ? "Memproses…" : "Setujui"}
+            </button>
+          </>
+        )
+      }
     >
-      <div className="w-full max-w-lg bg-white rounded-2xl border border-ink-150 shadow-xl overflow-hidden">
+      <DataList
+        items={[
+          ["Nama kontak", item.namaKontak],
+          ["Email", item.email],
+          ["Bidang usaha", item.bidang],
+          ["Tanggal daftar", formatDate(item.terdaftarPada)],
+          ["Dokumen legalitas", item.dokumenUrl ? (
+            <a href={item.dokumenUrl} target="_blank" rel="noopener noreferrer" className={LINK}>Lihat dokumen</a>
+          ) : "Tidak ada dokumen diunggah"],
+        ]}
+      />
 
-        {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-ink-150">
-          <p className="text-xs font-mono text-ink-600 mb-0.5">Detail Pengajuan Akun Mitra</p>
-          <h2 className="font-heading text-xl font-bold text-ink">{item.namaPerusahaan}</h2>
+      {item.catatanSebelumnya && (
+        <Quote label="Pengajuan ulang. Alasan penolakan sebelumnya">{item.catatanSebelumnya}</Quote>
+      )}
+
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {showTolak && (
+        <div>
+          <label htmlFor="catatan-penolakan" className={LABEL}>Catatan penolakan (wajib)</label>
+          <textarea
+            id="catatan-penolakan"
+            autoFocus
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            rows={3}
+            className={INPUT}
+          />
+          <p className="mt-1 text-xs text-ink-600">{catatan.trim().length} dari minimal 10 karakter</p>
         </div>
-
-        {/* Detail */}
-        <div className="px-6 py-5 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Nama kontak</p>
-              <p className="text-sm font-semibold text-ink">{item.namaKontak}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Email</p>
-              <p className="text-sm font-semibold text-ink font-mono truncate">{item.email}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Bidang usaha</p>
-              <p className="text-sm text-ink">{item.bidang ?? "—"}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Tanggal daftar</p>
-              <p className="text-sm text-ink">{formatDate(item.terdaftarPada)}</p>
-            </div>
-          </div>
-
-          {item.catatanSebelumnya && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-              <p className="font-semibold">Pengajuan ulang. Alasan penolakan sebelumnya:</p>
-              <p className="mt-0.5">{item.catatanSebelumnya}</p>
-            </div>
-          )}
-
-          {/* Dokumen legalitas */}
-          <div>
-            <p className="text-xs font-mono text-ink-600 mb-1">Dokumen legalitas</p>
-            {item.dokumenUrl ? (
-              <div className="flex items-center gap-2">
-                <a
-                  href={item.dokumenUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark transition-colors"
-                >
-                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  Lihat dokumen
-                </a>
-              </div>
-            ) : (
-              <p className="text-sm text-ink-300">Tidak ada dokumen diunggah.</p>
-            )}
-          </div>
-
-          {/* Error */}
-          {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              {error}
-            </div>
-          )}
-
-          {/* Form tolak */}
-          {showTolak && (
-            <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5">
-                Catatan penolakan <span className="text-rose-500">*</span>
-              </label>
-              <textarea
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
-                rows={3}
-                placeholder="Jelaskan alasan penolakan (min. 10 karakter)..."
-                className="w-full rounded-xl border border-ink-150 px-4 py-3 text-sm text-ink bg-ink-100/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition resize-none"
-              />
-              <p className={`mt-1 text-xs ${catatan.trim().length >= 10 ? "text-emerald-600" : "text-ink-300"}`}>
-                {catatan.trim().length}/10 karakter minimum
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="px-6 pb-6 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-full border border-ink-150 py-3 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
-          >
-            Tutup
-          </button>
-
-          {!showTolak ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowTolak(true)}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 transition-colors"
-              >
-                <XCircle className="w-4 h-4" aria-hidden="true" />
-                Tolak
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleAction("setujui")}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                Setujui
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => { setShowTolak(false); setCatatan(""); setError(""); }}
-                className="flex-1 rounded-full border border-ink-150 py-3 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={loading || catatan.trim().length < 10}
-                onClick={() => handleAction("tolak")}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-full bg-rose-600 py-3 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50 transition-colors"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                Konfirmasi Tolak
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }
 
@@ -259,74 +184,45 @@ export default function VerifikasiPage() {
   };
 
   return (
-    <BKKLayout pageTitle="Verifikasi Akun">
+    <BKKLayout>
+      <PageHeader
+        title="Verifikasi Akun"
+        description="Pengajuan akun mitra, yang paling lama menunggu berada paling atas."
+      />
 
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-extrabold text-ink tracking-tight">
-            Antrian Verifikasi Akun
-          </h1>
-          <p className="mt-1 text-base text-ink-700 max-w-[65ch]">
-            Pengajuan akun mitra diurutkan FIFO — paling lama menunggu ditampilkan paling atas.
-            {items.length > 0 && ` ${items.length} pengajuan menunggu.`}
-          </p>
-        </div>
-      </div>
-
-      {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-8 h-8 text-ink-300 animate-spin" aria-hidden="true" />
-        </div>
+        <Loading />
       ) : items.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-ink-150 shadow-xs">
+        <div className={CARD}>
           <EmptyState
-            title="Tidak Ada Pengajuan Menunggu"
+            title="Tidak ada pengajuan menunggu"
             description="Semua pengajuan pendaftaran mitra baru sudah selesai diproses."
           />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-ink-150">
-          <table className="w-full text-sm">
+        <div className={`${CARD} overflow-x-auto`}>
+          <table className={TABLE}>
             <thead>
-              <tr className="bg-ink-100 border-b border-ink-150">
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading">Perusahaan</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden sm:table-cell">Bidang</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden md:table-cell">Menunggu</th>
-                <th className="px-5 py-3.5" aria-label="Aksi"></th>
+              <tr>
+                <th className={TH}>Perusahaan</th>
+                <th className={`${TH} hidden sm:table-cell`}>Bidang</th>
+                <th className={`${TH} hidden md:table-cell`}>Menunggu sejak</th>
+                <th className={TH} aria-label="Aksi"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-150 bg-white">
+            <tbody className="divide-y divide-ink-150">
               {items.map((item) => (
-                <tr key={item.userId} className="hover:bg-ink-100/50 transition-colors">
-                  <td className="px-5 py-4">
-                    <p className="font-semibold text-ink">{item.namaPerusahaan}</p>
-                    <p className="text-xs text-ink-600 font-mono mt-0.5">{item.email}</p>
+                <tr key={item.userId}>
+                  <td className={TD}>
+                    <p className="font-medium text-ink">{item.namaPerusahaan}</p>
+                    <p className="[overflow-wrap:anywhere] text-ink-600">{item.email}</p>
                   </td>
-                  <td className="px-5 py-4 text-ink-700 hidden sm:table-cell">
-                    {item.bidang ?? <span className="text-ink-300">—</span>}
-                  </td>
-                  <td className="px-5 py-4 hidden md:table-cell">
-                    <div className="flex items-center gap-1.5 text-xs text-amber-700">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                      {daysAgo(item.terdaftarPada)}
-                    </div>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(item)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-ink-150 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
-                    >
-                      <Eye className="w-4 h-4" aria-hidden="true" />
-                      Tinjau
-                    </button>
+                  <td className={`${TD} hidden sm:table-cell`}>{item.bidang ?? "—"}</td>
+                  <td className={`${TD} hidden md:table-cell`}>{daysAgo(item.terdaftarPada)}</td>
+                  <td className={`${TD} text-right`}>
+                    <button type="button" onClick={() => setSelected(item)} className={LINK}>Tinjau</button>
                   </td>
                 </tr>
               ))}

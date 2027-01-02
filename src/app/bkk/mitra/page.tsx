@@ -17,11 +17,9 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import BKKLayout from "@/components/bkk/BKKLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FilterDropdown } from "@/components/ui/FilterDropdown";
 import {
-  Building2, Search, Loader2, AlertCircle,
-  Clock, CheckCircle2, XCircle, ExternalLink, Filter,
-} from "lucide-react";
+  BTN_SECONDARY, CARD, DataList, INPUT, LINK, Loading, Notice, PageHeader, Quote, Status, TABLE, Tabs, TD, TH,
+} from "@/components/dashboard/kit";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -49,21 +47,9 @@ type Summary = {
 // ── Status badge mapping (design-rules §7 + alurKonfirmasiBKK §4) ─────────
 
 const STATUS_MAP = {
-  pending: {
-    label: "Menunggu",
-    color: "bg-amber-100 text-amber-700 border-amber-200",
-    icon:  Clock,
-  },
-  disetujui: {
-    label: "Disetujui",
-    color: "bg-emerald-100 text-emerald-700 border-emerald-200",
-    icon:  CheckCircle2,
-  },
-  ditolak: {
-    label: "Ditolak",
-    color: "bg-rose-100 text-rose-700 border-rose-200",
-    icon:  XCircle,
-  },
+  pending:   { label: "Menunggu",  tone: "tunggu" },
+  disetujui: { label: "Disetujui", tone: "ok" },
+  ditolak:   { label: "Ditolak",   tone: "tolak" },
 } as const;
 
 const FILTER_OPTIONS = [
@@ -84,108 +70,48 @@ function formatDate(iso: string) {
 function MitraRow({ item }: { item: MitraItem }) {
   const [expanded, setExpanded] = useState(false);
   const statusInfo = STATUS_MAP[item.status];
-  const StatusIcon = statusInfo.icon;
 
   return (
     <>
-      <tr
-        className="hover:bg-ink-100/50 transition-colors cursor-pointer"
-        onClick={() => setExpanded(!expanded)}
-      >
-        {/* Perusahaan */}
-        <td className="px-5 py-4">
-          <p className="font-semibold text-sm text-ink">{item.namaPerusahaan}</p>
-          <p className="text-xs text-ink-600 font-mono mt-0.5 truncate max-w-[200px]">
-            {item.email}
-          </p>
+      <tr>
+        <td className={TD}>
+          <p className="font-medium text-ink">{item.namaPerusahaan}</p>
+          <p className="[overflow-wrap:anywhere] text-ink-600">{item.email}</p>
         </td>
-
-        {/* Kontak */}
-        <td className="px-5 py-4 hidden sm:table-cell">
-          <p className="text-sm text-ink-700">{item.namaKontak}</p>
-          {item.bidang && (
-            <p className="text-xs text-ink-600 mt-0.5">{item.bidang}</p>
-          )}
+        <td className={`${TD} hidden sm:table-cell`}>
+          <p>{item.namaKontak}</p>
+          {item.bidang && <p className="text-ink-600">{item.bidang}</p>}
         </td>
-
-        {/* Status */}
-        <td className="px-5 py-4">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${statusInfo.color}`}>
-            <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {statusInfo.label}
-          </span>
+        <td className={TD}>
+          <Status tone={statusInfo.tone}>{statusInfo.label}</Status>
         </td>
-
-        {/* Tanggal */}
-        <td className="px-5 py-4 hidden md:table-cell text-sm text-ink-600">
-          {formatDate(item.terdaftarPada)}
-        </td>
-
-        {/* Expand chevron */}
-        <td className="px-5 py-4 text-right">
-          <span className={`text-ink-300 transition-transform inline-block ${expanded ? "rotate-180" : ""}`} aria-hidden="true">
-            ▾
-          </span>
+        <td className={`${TD} hidden whitespace-nowrap md:table-cell`}>{formatDate(item.terdaftarPada)}</td>
+        <td className={`${TD} text-right`}>
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className={LINK}>
+            {expanded ? "Tutup" : "Detail"}
+          </button>
         </td>
       </tr>
 
-      {/* Expanded detail */}
       {expanded && (
-        <tr className="bg-ink-100/30">
-          <td colSpan={5} className="px-5 py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-
-              {/* Dokumen */}
-              <div>
-                <p className="text-xs font-mono text-ink-600 mb-1">Dokumen legalitas</p>
-                {item.dokumenUrl ? (
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={item.dokumenUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark transition-colors"
-                    >
-                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                      Lihat dokumen
-                    </a>
-                  </div>
-                ) : (
-                  <p className="text-ink-300">Tidak ada dokumen.</p>
-                )}
-              </div>
-
-              {/* Diverifikasi oleh */}
-              {item.verifiedBy && (
-                <div>
-                  <p className="text-xs font-mono text-ink-600 mb-1">
-                    {item.status === "disetujui" ? "Disetujui oleh" : "Ditolak oleh"}
-                  </p>
-                  <p className="font-medium text-ink">
-                    {item.verifiedBy}
-                    {item.verifiedAt && (
-                      <span className="text-ink-600 font-normal ml-1">
-                        pada {formatDate(item.verifiedAt)}
-                      </span>
-                    )}
-                  </p>
-                </div>
-              )}
-
-              {/* Catatan verifikasi — tampil untuk ditolak */}
-              {item.status === "ditolak" && item.catatanVerifikasi && (
-                <div className="sm:col-span-2">
-                  <p className="text-xs font-mono text-ink-600 mb-1">Catatan penolakan</p>
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
-                    <p className="text-sm text-rose-800 leading-relaxed max-w-[65ch]">
-                      {item.catatanVerifikasi}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-            </div>
+        <tr className="bg-ink-100/40">
+          <td colSpan={5} className="space-y-4 px-5 py-4">
+            <DataList
+              items={[
+                ["Dokumen legalitas", item.dokumenUrl ? (
+                  <a href={item.dokumenUrl} target="_blank" rel="noopener noreferrer" className={LINK}>Lihat dokumen</a>
+                ) : "Tidak ada dokumen"],
+                ...(item.verifiedBy
+                  ? [[
+                      item.status === "disetujui" ? "Disetujui oleh" : "Ditolak oleh",
+                      `${item.verifiedBy}${item.verifiedAt ? `, ${formatDate(item.verifiedAt)}` : ""}`,
+                    ] as [string, string]]
+                  : []),
+              ]}
+            />
+            {item.status === "ditolak" && item.catatanVerifikasi && (
+              <Quote label="Catatan penolakan">{item.catatanVerifikasi}</Quote>
+            )}
           </td>
         </tr>
       )}
@@ -239,118 +165,68 @@ export default function BKKMitraPage() {
   };
 
   return (
-    <BKKLayout pageTitle="Manajemen Mitra">
+    <BKKLayout>
+      <PageHeader
+        title="Manajemen Mitra"
+        description="Semua perusahaan yang pernah mendaftar sebagai mitra, beserta keputusan verifikasinya."
+      />
 
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="font-heading text-2xl font-extrabold text-ink tracking-tight">
-          Manajemen Mitra
-        </h1>
-        <p className="mt-1 text-base text-ink-700 max-w-[65ch]">
-          Riwayat semua perusahaan yang pernah mendaftar sebagai mitra Kandaga.
-        </p>
-      </div>
+      {error && <Notice tone="error">{error}</Notice>}
 
-      {/* Filter bar */}
-      <div className="mb-6 flex flex-col sm:flex-row gap-3">
-        {/* Search */}
-        <form onSubmit={handleSearch} className="flex-1 flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-300" aria-hidden="true" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari perusahaan atau email..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-ink-150 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
-            />
-          </div>
-          <button
-            type="submit"
-            className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-colors"
-          >
-            Cari
-          </button>
+      <div className="space-y-5">
+        <Tabs
+          label="Filter status mitra"
+          value={statusFilter}
+          onChange={handleFilterChange}
+          options={FILTER_OPTIONS.map(({ value, label, key }) => ({
+            value: value as string,
+            label,
+            count: summary[key as keyof Summary],
+          }))}
+        />
+
+        <form onSubmit={handleSearch} className="flex max-w-md gap-2">
+          <input
+            type="search"
+            aria-label="Cari perusahaan atau email"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari perusahaan atau email"
+            className={INPUT}
+          />
+          <button type="submit" disabled={isPending} className={BTN_SECONDARY}>Cari</button>
         </form>
 
-        {/* Filter status dropdown */}
-        <div className="shrink-0">
-          <FilterDropdown
-            label="Status"
-            value={statusFilter}
-            onChange={handleFilterChange}
-            disabled={isPending}
-            options={FILTER_OPTIONS.map(({ value, label, key }) => ({
-              value,
-              label,
-              count: summary[key as keyof Summary],
-            }))}
-          />
-        </div>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
-      {/* Tabel */}
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-8 h-8 text-ink-300 animate-spin" aria-hidden="true" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-ink-150 shadow-xs">
-          <EmptyState
-            title="Tidak Ada Mitra yang Cocok"
-            description="Coba sesuaikan filter status atau kata kunci pencarian Anda."
-          />
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-ink-150">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-ink-100 border-b border-ink-150">
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading">Perusahaan</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden sm:table-cell">Narahubung</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading">Status</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden md:table-cell">Terdaftar</th>
-                <th className="px-5 py-3.5 w-10" aria-label="Detail"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink-150 bg-white">
-              {items.map((item) => (
-                <MitraRow key={item.userId} item={item} />
-              ))}
-            </tbody>
-          </table>
-
-          {/* Footer tabel */}
-          <div className="px-5 py-3 border-t border-ink-150 bg-ink-100/50 flex items-center justify-between">
-            <p className="text-xs text-ink-600">
-              Menampilkan <strong>{items.length}</strong> dari <strong>{summary.semua}</strong> mitra
-            </p>
-            <div className="flex gap-3 text-xs text-ink-600">
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
-                {summary.pending} menunggu
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                {summary.disetujui} disetujui
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
-                {summary.ditolak} ditolak
-              </span>
-            </div>
+        {loading ? (
+          <Loading />
+        ) : items.length === 0 ? (
+          <div className={CARD}>
+            <EmptyState
+              title="Tidak ada mitra yang cocok"
+              description="Coba ubah status atau kata kunci pencarian."
+            />
           </div>
-        </div>
-      )}
-
+        ) : (
+          <div className={`${CARD} overflow-x-auto`}>
+            <table className={TABLE}>
+              <thead>
+                <tr>
+                  <th className={TH}>Perusahaan</th>
+                  <th className={`${TH} hidden sm:table-cell`}>Narahubung</th>
+                  <th className={TH}>Status</th>
+                  <th className={`${TH} hidden md:table-cell`}>Terdaftar</th>
+                  <th className={TH} aria-label="Detail"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-150">
+                {items.map((item) => (
+                  <MitraRow key={item.userId} item={item} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </BKKLayout>
   );
 }

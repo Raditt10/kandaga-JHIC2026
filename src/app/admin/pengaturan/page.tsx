@@ -1,15 +1,14 @@
 "use client"
 
 import React, { Suspense, useEffect, useState } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import AdminLayout from "@/components/admin/AdminLayout"
 import AccountSettings from "@/components/settings/AccountSettings"
 import AdminProfileView from "@/components/profile/AdminProfileView"
-import { Settings, Shield, Bell, Globe, Save, Check, User, KeyRound } from "lucide-react"
+import { Save, Check } from "lucide-react"
 
 function AdminPengaturanContent() {
   const searchParams = useSearchParams()
-  const router = useRouter()
   const tabParam = searchParams.get("tab")
   const [activeTab, setActiveTab] = useState<"profil" | "akun" | "sistem">(
     tabParam === "profil" ? "profil" : tabParam === "sistem" ? "sistem" : "akun"
@@ -21,11 +20,6 @@ function AdminPengaturanContent() {
       setActiveTab(tab)
     }
   }, [searchParams])
-
-  const handleTabChange = (tab: "profil" | "akun" | "sistem") => {
-    setActiveTab(tab)
-    router.replace(`/admin/pengaturan?tab=${tab}`)
-  }
 
   const [siteName, setSiteName] = useState("Kandaga — Galeri Digital SMKN 13 Bandung")
   const [siteDescription, setSiteDescription] = useState(
@@ -43,35 +37,8 @@ function AdminPengaturanContent() {
   }
 
   return (
-    <div className="space-y-6 w-full animate-in fade-in duration-200">
-      {/* Tab Switcher */}
-      <div className="inline-flex p-1 bg-ink-100 rounded-2xl border border-ink-150 gap-1 flex-wrap">
-        <button
-          type="button"
-          onClick={() => handleTabChange("profil")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            activeTab === "profil"
-              ? "bg-white text-ink shadow-xs"
-              : "text-ink-600 hover:text-ink hover:bg-white/50"
-          }`}
-        >
-          <User className="w-4 h-4 text-primary" />
-          Profil Administrator
-        </button>
-        <button
-          type="button"
-          onClick={() => handleTabChange("akun")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-            activeTab === "akun"
-              ? "bg-white text-ink shadow-xs"
-              : "text-ink-600 hover:text-ink hover:bg-white/50"
-          }`}
-        >
-          <KeyRound className="w-4 h-4 text-primary" />
-          Akun & Keamanan
-        </button>
-        {/* Tab "sistem" disembunyikan sampai pengaturannya benar-benar tersimpan. */}
-      </div>
+    <div className="space-y-8">
+      {/* "profil" ada di menu akun. "sistem" tidak ditautkan sampai pengaturannya benar-benar tersimpan. */}
 
       {activeTab === "profil" ? (
         <AdminProfileView />
@@ -82,8 +49,7 @@ function AdminPengaturanContent() {
           {/* Header */}
           <div className="p-5 rounded-2xl bg-white border border-ink-150 shadow-xs flex items-center justify-between">
             <div>
-              <h1 className="font-heading text-lg font-bold text-ink flex items-center gap-2">
-                <Settings className="w-5 h-5 text-primary" />
+              <h1 className="font-heading text-lg font-bold text-ink">
                 Pengaturan Sistem
               </h1>
               <p className="text-xs text-ink-600 mt-0.5">
@@ -102,8 +68,7 @@ function AdminPengaturanContent() {
         <form onSubmit={handleSave} className="space-y-6">
           {/* General Site Config */}
           <div className="p-6 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-ink flex items-center gap-2 border-b border-ink-150 pb-3">
-              <Globe className="w-4 h-4 text-ink-300" />
+            <h2 className="text-sm font-bold text-ink border-b border-ink-150 pb-3">
               Identitas & Metadata Platform
             </h2>
 
@@ -136,8 +101,7 @@ function AdminPengaturanContent() {
 
           {/* Moderation & Registration Policy */}
           <div className="p-6 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-ink flex items-center gap-2 border-b border-ink-150 pb-3">
-              <Shield className="w-4 h-4 text-ink-300" />
+            <h2 className="text-sm font-bold text-ink border-b border-ink-150 pb-3">
               Kebijakan Akses & Moderasi
             </h2>
 
@@ -180,8 +144,7 @@ function AdminPengaturanContent() {
 
           {/* Notifications */}
           <div className="p-6 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold text-ink flex items-center gap-2 border-b border-ink-150 pb-3">
-              <Bell className="w-4 h-4 text-ink-300" />
+            <h2 className="text-sm font-bold text-ink border-b border-ink-150 pb-3">
               Notifikasi Sistem
             </h2>
 

@@ -50,13 +50,9 @@ import {
 import {
   Bell,
   ChevronDown,
-  ExternalLink,
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Settings,
-  User,
   X,
 } from "lucide-react"
 import { onAvatarUpdate } from "@/lib/socket"
@@ -86,27 +82,10 @@ interface DashboardShellProps {
   navItems: ShellNavItem[]
   /** Label peran, tampil sebagai sub-judul di bawah nama pengguna. */
   roleLabel: string
-  /**
-   * Ikon peran — SENGAJA tidak dirender lagi.
-   *
-   * Dulu tampil sebagai chip kotak marun di navbar, tepat di antara tombol
-   * lonceng dan foto profil. Chip itu dihapus karena hanya hiasan tanpa
-   * fungsi klik, dan informasinya sudah ada di label peran pada menu profil.
-   * Prop ini tetap diterima supaya kontrak pemanggil (AdminLayout, BKKLayout,
-   * CompanyLayout, DashboardLayout) tidak perlu diubah — jangan dirender lagi.
-   */
-  roleIcon?: React.ElementType
-  /** Kelas gradien chip ikon peran — ikut tidak dipakai lagi, lihat `roleIcon`. */
-  roleAccent?: string
-  /** Judul grup menu di sidebar. */
-  navSectionLabel?: string
-  searchPlaceholder?: string
   /** URL tujuan menu Profil Saya di header dropdown. */
   profileHref?: string
   /** Callback opsional jika Profil Saya berbasis tab halaman. */
   onProfileSelect?: () => void
-  /** Label menu pengaturan tambahan (opsional). */
-  settingsLabel?: string
   /**
    * Menu tambahan di blok dropdown profil (mis. "Pengaturan").
    * Dipakai supaya setiap role punya entri pengaturan yang seragam.
@@ -115,14 +94,8 @@ interface DashboardShellProps {
   /** Status awal sidebar terlipat (opsional, dari server cookie). */
   initialCollapsed?: boolean
   signOutCallbackUrl?: string
-  /** Bila diisi, tampilkan breadcrumb di atas konten. */
-  pageTitle?: string
   /** Tujuan tautan logo/brand Kandaga di sidebar (default: ke beranda dashboard role). */
   brandHref?: string
-  /** Label untuk tautan pertama pada breadcrumb (default: "Dashboard"). */
-  breadcrumbLabel?: string
-  /** Tujuan tautan pada breadcrumb. */
-  breadcrumbHref?: string
   children: React.ReactNode
 }
 
@@ -175,17 +148,11 @@ export default function DashboardShell({
   initialCollapsed,
   navItems,
   roleLabel,
-  navSectionLabel = "OVERVIEW",
-  searchPlaceholder = "Cari...",
   profileHref,
   onProfileSelect,
-  settingsLabel = "Lihat Website",
   settingsItems = [],
   signOutCallbackUrl = "/auth/login",
-  pageTitle,
   brandHref,
-  breadcrumbLabel = "Dashboard",
-  breadcrumbHref = "/",
   children,
 }: DashboardShellProps) {
   const { data: session, status } = useSession()
@@ -269,7 +236,6 @@ export default function DashboardShell({
       : pathname?.startsWith("/teacher")
       ? "/teacher"
       : navItems.find((item) => item.key === "dashboard" || item.exact)?.href ||
-        (breadcrumbHref && breadcrumbHref !== "/" ? breadcrumbHref : "/") ||
         (userRole === "student"
           ? "/student"
           : userRole === "company"
@@ -449,6 +415,15 @@ export default function DashboardShell({
     return item.exact ? false : pathname.startsWith(item.href + "/")
   }
 
+  // Di layar kecil menu berupa baris yang digeser; menu aktif digulir ke dalam pandangan.
+  const navRef = useRef<HTMLElement>(null)
+  const activeKey = navItems.find(isItemActive)?.key
+  useEffect(() => {
+    const nav = navRef.current
+    const aktif = nav?.querySelector<HTMLElement>("[aria-current=page]")
+    if (nav && aktif) nav.scrollLeft = aktif.offsetLeft - nav.offsetLeft - 16
+  }, [activeKey])
+
   return (
     <div className="min-h-screen w-full bg-white flex flex-col xl:flex-row font-sans antialiased text-ink">
       {/* ──────────────── 1. SIDEBAR ──────────────── */}
@@ -457,8 +432,8 @@ export default function DashboardShell({
         data-lenis-prevent="true"
         suppressHydrationWarning
         className={`w-full ${
-          isSidebarCollapsed ? "xl:w-20 px-3 py-6 xl:overflow-visible" : "xl:w-64 2xl:w-72 p-6 xl:overflow-y-auto"
-        } shrink-0 border-b xl:border-b-0 xl:border-r border-ink-150 flex flex-col justify-between bg-white transition-all duration-300 ease-in-out xl:sticky xl:top-0 xl:h-screen xl:self-start z-30`}
+          isSidebarCollapsed ? "xl:w-20 xl:px-3 xl:overflow-visible" : "xl:w-64 2xl:w-72 xl:px-6 xl:overflow-y-auto"
+        } px-5 pt-4 pb-2 shrink-0 xl:py-6 border-b xl:border-b-0 xl:border-r border-ink-150 flex flex-col justify-between bg-white transition-all duration-300 ease-in-out xl:sticky xl:top-0 xl:h-screen xl:self-start z-30`}
       >
         <div>
           {/* Brand + tombol lipat sidebar */}
@@ -467,14 +442,14 @@ export default function DashboardShell({
               isSidebarCollapsed
                 ? "xl:flex-col xl:gap-3 xl:justify-center justify-between"
                 : "justify-between"
-            } mb-8`}
+            } mb-3 xl:mb-8`}
           >
             <Link
               href={computedBrandHref}
               aria-label="Dashboard Kandaga"
               className="flex items-center gap-2 group shrink-0"
             >
-              <div className="w-8 h-8 relative rounded-full overflow-hidden shadow-xs ring-1 ring-ink/5 transition-transform duration-200 group-hover:scale-105 shrink-0">
+              <div className="w-8 h-8 relative rounded-full overflow-hidden shrink-0">
                 <Image
                   src="/logo.png"
                   alt="Kandaga Logo"
@@ -484,7 +459,7 @@ export default function DashboardShell({
                 />
               </div>
               {!isSidebarCollapsed && (
-                <span className="select-none font-bold text-base sm:text-lg tracking-tight bg-gradient-to-r from-ink via-[#4e0e20] to-primary-dark bg-clip-text text-transparent group-hover:from-ink-700 group-hover:to-[#b81d4a] transition-all duration-300 whitespace-nowrap">
+                <span className="select-none font-heading text-lg font-semibold tracking-tight text-ink whitespace-nowrap">
                   KANDAGA
                 </span>
               )}
@@ -514,24 +489,19 @@ export default function DashboardShell({
           </div>
 
           {/* Navigasi utama */}
-          <div className="mb-7">
-            {!isSidebarCollapsed && (
-              <span className="block text-[11px] font-bold text-ink-600 tracking-wider uppercase mb-3 px-3">
-                {navSectionLabel}
-              </span>
-            )}
-            <nav className="space-y-1" aria-label={`Navigasi ${roleLabel}`}>
+          <div className="xl:mb-7">
+            <nav ref={navRef} className="flex gap-1 overflow-x-auto xl:block xl:space-y-1 xl:overflow-visible" aria-label={`Navigasi ${roleLabel}`}>
               {navItems.map((item) => {
                 const Icon = item.icon
                 const isActive = isItemActive(item)
 
-                const className = `group relative w-full flex items-center ${
+                const className = `group relative flex shrink-0 items-center gap-2 xl:w-full ${
                   isSidebarCollapsed
                     ? "xl:justify-center px-3 py-2.5"
                     : "justify-between px-3.5 py-2.5"
-                } rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                } rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-ink-100 text-primary font-bold shadow-2xs"
+                    ? "bg-ink-100 text-primary font-semibold"
                     : "text-ink-600 hover:bg-ink-100 hover:text-ink"
                 }`
 
@@ -539,7 +509,7 @@ export default function DashboardShell({
                   <>
                     <div
                       className={`flex items-center ${
-                        isSidebarCollapsed ? "xl:justify-center" : "gap-3"
+                        isSidebarCollapsed ? "gap-3 xl:justify-center" : "gap-3"
                       }`}
                     >
                       <Icon
@@ -548,17 +518,11 @@ export default function DashboardShell({
                         }`}
                         aria-hidden="true"
                       />
-                      {!isSidebarCollapsed && (
-                        <span className="whitespace-nowrap">{item.label}</span>
-                      )}
+                      <span className={`whitespace-nowrap ${isSidebarCollapsed ? "xl:hidden" : ""}`}>{item.label}</span>
                     </div>
                     {!isSidebarCollapsed && item.badge && (
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                          isActive
-                            ? "bg-primary/10 text-primary"
-                            : "bg-ink-100 text-ink-600"
-                        }`}
+                        className="text-xs tabular-nums text-ink-600"
                       >
                         {item.badge}
                       </span>
@@ -615,8 +579,8 @@ export default function DashboardShell({
 
         {/* Footer Sidebar / Copyright - hanya tampil saat sidebar terbuka */}
         {!isSidebarCollapsed && (
-          <div className="pt-2 mt-auto shrink-0">
-            <div className="px-2 text-[11px] text-ink-400 select-none">
+          <div className="hidden pt-2 mt-auto shrink-0 xl:block">
+            <div className="px-2 text-xs text-ink-600 select-none">
               <p>
                 &copy; {new Date().getFullYear()} SMK Negeri 13 Bandung
               </p>
@@ -626,24 +590,25 @@ export default function DashboardShell({
       </aside>
 
       {/* ──────────────── 2. AREA KONTEN ──────────────── */}
-      <main className="flex-1 p-6 sm:p-8 space-y-7 bg-white min-w-0">
+      <main className="flex-1 min-w-0 bg-white px-5 pt-5 pb-28 sm:px-8 sm:pt-6">
+        <div className="mx-auto max-w-[1180px] space-y-8">
         {/* Header: pencarian + aksi + identitas pengguna */}
         <div className="flex items-center justify-between gap-4">
-          <form onSubmit={kirimPencarian} className="flex-1 relative max-w-lg">
+          <form onSubmit={kirimPencarian} className="flex-1 relative max-w-sm">
             <Search
               className="w-4 h-4 text-ink-600 absolute left-4 top-1/2 -translate-y-1/2"
               aria-hidden="true"
             />
             <label className="sr-only" htmlFor="dashboard-search">
-              Cari di dashboard
+              Cari karya di galeri
             </label>
             <input
               id="dashboard-search"
               type="text"
-              placeholder={searchPlaceholder}
+              placeholder="Cari karya di galeri"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-ink-100 border border-ink-150 text-xs text-ink placeholder:text-ink-600 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition"
+              className="w-full pl-10 pr-4 py-2 rounded-lg bg-white border border-ink-150 text-sm text-ink placeholder:text-ink-600 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition"
             />
           </form>
 
@@ -661,30 +626,30 @@ export default function DashboardShell({
                   setNotifOpen((v) => !v)
                   if (!notifOpen) muatNotifikasi()
                 }}
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center transition relative cursor-pointer ${
+                className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors relative cursor-pointer ${
                   notifOpen
-                    ? "bg-ink-150 text-ink border-ink-200 shadow-2xs"
-                    : "bg-ink-100 hover:bg-ink-150/70 border-ink-150 text-ink-600 hover:text-ink"
+                    ? "bg-ink-100 text-ink"
+                    : "text-ink-600 hover:bg-ink-100 hover:text-ink"
                 }`}
               >
                 <Bell className="w-4 h-4" aria-hidden="true" />
                 {unread > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-white text-[10px] font-semibold flex items-center justify-center">
                     {unread > 9 ? "9+" : unread}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-ink-150 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-ink-150 bg-ink-50/50">
-                    <span className="text-xs font-bold text-ink">Notifikasi</span>
+                <div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-ink-150 rounded-xl shadow-lg z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-ink-150">
+                    <span className="text-sm font-semibold text-ink">Notifikasi</span>
                     <div className="flex items-center gap-2">
                       {unread > 0 && (
                         <button
                           type="button"
                           onClick={() => tandaiDibaca()}
-                          className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-primary hover:underline cursor-pointer"
                         >
                           Tandai semua dibaca
                         </button>
@@ -715,16 +680,16 @@ export default function DashboardShell({
                           type="button"
                           onClick={() => !n.isRead && tandaiDibaca(n.id)}
                           className={`w-full text-left px-4 py-3 hover:bg-ink-100 transition cursor-pointer ${
-                            n.isRead ? "" : "bg-rose-50/40"
+                            n.isRead ? "" : "bg-primary/5"
                           }`}
                         >
-                          <span className="block text-xs font-bold text-ink">
+                          <span className="block text-sm font-semibold text-ink">
                             {n.title}
                           </span>
-                          <span className="block text-[11px] text-ink-600 mt-0.5 leading-relaxed">
+                          <span className="block text-xs text-ink-600 mt-0.5 leading-relaxed">
                             {n.content}
                           </span>
-                          <span className="block text-[10px] text-ink-600 mt-1">
+                          <span className="block text-xs text-ink-600 mt-1">
                             {new Date(n.createdAt).toLocaleString("id-ID", {
                               day: "numeric",
                               month: "short",
@@ -745,13 +710,13 @@ export default function DashboardShell({
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                className={`flex items-center gap-2.5 p-1 sm:px-2.5 sm:py-1.5 rounded-xl transition-all duration-150 cursor-pointer text-left select-none group ${
-                  userMenuOpen ? "bg-ink-100 shadow-2xs" : "hover:bg-ink-100/70"
+                className={`flex items-center gap-2.5 p-1 sm:px-2.5 sm:py-1.5 rounded-lg transition-colors cursor-pointer text-left select-none group ${
+                  userMenuOpen ? "bg-ink-100" : "hover:bg-ink-100"
                 }`}
                 aria-expanded={userMenuOpen}
                 aria-haspopup="true"
               >
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center font-bold text-xs shadow-xs ring-2 ring-primary/10 group-hover:ring-primary/25 transition overflow-hidden relative shrink-0">
+                <div className="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center font-semibold text-xs overflow-hidden relative shrink-0">
                   {status === "loading" ? (
                     <div className="w-9 h-9 rounded-full bg-ink-150 animate-pulse" />
                   ) : isCustomAvatar(userAvatarUrl) ? (
@@ -768,12 +733,10 @@ export default function DashboardShell({
                   )}
                 </div>
                 <div className="hidden sm:block text-left max-w-[160px] md:max-w-[200px]">
-                  <span className="block text-xs font-bold text-ink leading-tight truncate">
+                  <span className="block text-sm font-semibold text-ink leading-tight truncate">
                     {userName}
                   </span>
-                  <span className="block text-[10px] text-ink-500 font-medium truncate font-mono">
-                    {session?.user?.email || ""}
-                  </span>
+                  <span className="block text-xs text-ink-600 truncate">{roleLabel}</span>
                 </div>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-ink-500 transition-transform duration-200 hidden sm:block ${
@@ -786,31 +749,13 @@ export default function DashboardShell({
               {/* Dropdown Menu Box */}
               {userMenuOpen && (
                 <div
-                  className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white border border-ink-150 shadow-xl shadow-black/10 p-2 z-50 animate-in fade-in-0 zoom-in-95 duration-150"
+                  className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white border border-ink-150 shadow-lg p-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150"
                   role="menu"
                   aria-orientation="vertical"
                 >
-                  {/* Header Profil Akun */}
-                  <div className="px-3 py-2.5 mb-1 bg-ink-50/70 rounded-xl border border-ink-100/60 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-primary-dark text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 overflow-hidden relative">
-                      {isCustomAvatar(userAvatarUrl) ? (
-                        <Image
-                          src={userAvatarUrl!}
-                          alt={userName}
-                          width={40}
-                          height={40}
-                          className="w-full h-full object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        getInitials(userName)
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-ink truncate">{userName}</p>
-                      <p className="text-[11px] text-ink-500 truncate">{session?.user?.email || ""}</p>
-                    </div>
-                  </div>
+                  <p className="truncate border-b border-ink-150 px-3 pt-1.5 pb-2.5 text-xs text-ink-600">
+                    {session?.user?.email || ""}
+                  </p>
 
                   {/* Navigasi Profil & Pengaturan */}
                   <div className="space-y-0.5 py-1">
@@ -822,33 +767,26 @@ export default function DashboardShell({
                           setUserMenuOpen(false)
                           onProfileSelect()
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-ink-700 hover:bg-ink-100 hover:text-ink transition cursor-pointer text-left"
+                        className="w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium text-ink-700 hover:bg-ink-100 hover:text-ink transition cursor-pointer text-left"
                       >
-                        <User className="w-4 h-4 text-ink-500" />
                         <span>Profil Saya</span>
                       </button>
                     ) : (
                       <Link
                         href={computedProfileHref}
                         onClick={() => setUserMenuOpen(false)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                        className={`flex items-center px-3 py-2 rounded-lg text-sm font-medium transition ${
                           pathname === computedProfileHref
-                            ? "bg-primary/10 text-primary font-bold"
+                            ? "bg-ink-100 text-primary font-semibold"
                             : "text-ink-700 hover:bg-ink-100 hover:text-ink"
                         }`}
                       >
-                        <User
-                          className={`w-4 h-4 ${
-                            pathname === computedProfileHref ? "text-primary" : "text-ink-500"
-                          }`}
-                        />
                         <span>Profil Saya</span>
                       </Link>
                     )}
 
                     {/* Menu Pengaturan Tambahan */}
                     {settingsItems.map((item) => {
-                      const Icon = item.icon
                       const active =
                         item.active ??
                         (item.href
@@ -865,13 +803,12 @@ export default function DashboardShell({
                               setUserMenuOpen(false)
                               item.onSelect?.()
                             }}
-                            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
+                            className={`w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer text-left ${
                               active
-                                ? "bg-primary/10 text-primary font-bold"
+                                ? "bg-ink-100 text-primary font-semibold"
                                 : "text-ink-700 hover:bg-ink-100 hover:text-ink"
                             }`}
                           >
-                            <Icon className={`w-4 h-4 ${active ? "text-primary" : "text-ink-500"}`} />
                             <span>{item.label}</span>
                           </button>
                         )
@@ -882,13 +819,12 @@ export default function DashboardShell({
                           key={item.key}
                           href={item.href ?? "#"}
                           onClick={() => setUserMenuOpen(false)}
-                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                          className={`flex items-center px-3 py-2 rounded-lg text-sm font-medium transition ${
                             active
-                              ? "bg-primary/10 text-primary font-bold"
+                              ? "bg-ink-100 text-primary font-semibold"
                               : "text-ink-700 hover:bg-ink-100 hover:text-ink"
                           }`}
                         >
-                          <Icon className={`w-4 h-4 ${active ? "text-primary" : "text-ink-500"}`} />
                           <span>{item.label}</span>
                         </Link>
                       )
@@ -896,7 +832,7 @@ export default function DashboardShell({
                   </div>
 
                   {/* Garis Pemisah */}
-                  <div className="border-t border-ink-150/70 my-1" />
+                  <div className="my-1 border-t border-ink-150" />
 
                   {/* Tombol Logout */}
                   <button
@@ -907,9 +843,8 @@ export default function DashboardShell({
                       clearUserCache(session?.user?.id)
                       signOut({ callbackUrl: signOutCallbackUrl })
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition cursor-pointer"
+                    className="w-full flex items-center px-3 py-2 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-500/10 transition cursor-pointer"
                   >
-                    <LogOut className="w-4 h-4 text-rose-600" />
                     <span>Keluar</span>
                   </button>
                 </div>
@@ -918,25 +853,8 @@ export default function DashboardShell({
           </div>
         </div>
 
-        {/* Breadcrumb opsional */}
-        {pageTitle && (
-          <div className="flex items-center gap-2 text-xs">
-            <Link
-              href={breadcrumbHref}
-              className="font-semibold text-ink-600 hover:text-ink-700 transition"
-            >
-              {breadcrumbLabel}
-            </Link>
-            <span className="text-ink-300" aria-hidden="true">
-              /
-            </span>
-            <span className="font-bold text-primary bg-rose-50 px-2.5 py-1 rounded-lg">
-              {pageTitle}
-            </span>
-          </div>
-        )}
-
         {children}
+        </div>
       </main>
     </div>
   )

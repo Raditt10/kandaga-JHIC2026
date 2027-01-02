@@ -15,8 +15,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import BKKLayout from "@/components/bkk/BKKLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FilterDropdown } from "@/components/ui/FilterDropdown";
-import { AlertCircle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, H2, INPUT, LABEL, LINK, Loading, Modal, Notice, PageHeader,
+  Quote, Status, TABLE, Tabs, TD, TH,
+} from "@/components/dashboard/kit";
 
 type Lamaran = {
   id: string;
@@ -57,23 +59,21 @@ const FORM_KOSONG: FormLowongan = {
   status: "buka", quota: "", deadline: "", description: "",
 };
 
-const STATUS_LOWONGAN: Record<string, { label: string; color: string }> = {
-  buka:     { label: "Buka",     color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  terbatas: { label: "Terbatas", color: "bg-amber-100 text-amber-700 border-amber-200" },
-  tutup:    { label: "Tutup",    color: "bg-ink-100 text-ink-600 border-ink-150" },
+type Tanda = { label: string; tone: "ok" | "tunggu" | "tolak" | "info" | "netral" };
+
+const STATUS_LOWONGAN: Record<string, Tanda> = {
+  buka:     { label: "Buka",     tone: "ok" },
+  terbatas: { label: "Terbatas", tone: "tunggu" },
+  tutup:    { label: "Tutup",    tone: "netral" },
 };
 
-const STATUS_LAMARAN: Record<string, { label: string; color: string }> = {
-  terkirim:   { label: "Menunggu keputusan",       color: "bg-blue-100 text-blue-700 border-blue-200" },
-  diteruskan: { label: "Diteruskan ke perusahaan", color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  ditolak:    { label: "Ditolak",                  color: "bg-rose-100 text-rose-700 border-rose-200" },
+const STATUS_LAMARAN: Record<string, Tanda> = {
+  terkirim:   { label: "Menunggu keputusan",       tone: "info" },
+  diteruskan: { label: "Diteruskan ke perusahaan", tone: "ok" },
+  ditolak:    { label: "Ditolak",                  tone: "tolak" },
 };
 
 const MIN_CATATAN = 10;
-
-const INPUT =
-  "w-full rounded-xl border border-ink-150 px-4 py-2.5 text-sm text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition";
-const LABEL = "block text-sm font-semibold text-ink mb-1.5";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", {
@@ -92,15 +92,6 @@ async function kirim(url: string, method: string, body?: unknown) {
 }
 
 const pesanGalat = (e: unknown) => (e instanceof Error ? e.message : "Gagal memproses.");
-
-function Galat({ children }: { children: string }) {
-  return (
-    <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
-      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-      {children}
-    </div>
-  );
-}
 
 // ── Modal tambah / ubah lowongan ───────────────────────────────────────────
 
@@ -158,21 +149,19 @@ function FormModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="judul-form-lowongan"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4"
+    <Modal
+      title={lowongan ? "Ubah Lowongan" : "Tambah Lowongan"}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={loading} className={BTN_SECONDARY}>Batal</button>
+          <button type="submit" form="form-lowongan" disabled={loading} className={BTN_PRIMARY}>
+            {loading ? "Menyimpan…" : "Simpan"}
+          </button>
+        </>
+      }
     >
-      <form
-        onSubmit={simpan}
-        className="w-full max-w-xl bg-white rounded-2xl border border-ink-150 shadow-xl overflow-hidden max-h-[90vh] flex flex-col"
-      >
-        <h2 id="judul-form-lowongan" className="px-6 pt-6 pb-4 border-b border-ink-150 font-heading text-xl font-bold text-ink">
-          {lowongan ? "Ubah Lowongan" : "Tambah Lowongan"}
-        </h2>
-
-        <div className="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto">
+      <form id="form-lowongan" onSubmit={simpan} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="lowongan-role" className={LABEL}>Posisi <span className="text-rose-500">*</span></label>
             <input {...field("role")} required autoFocus placeholder="Frontend Developer Intern" />
@@ -224,28 +213,9 @@ function FormModal({
             <label htmlFor="lowongan-description" className={LABEL}>Deskripsi</label>
             <textarea {...field("description")} rows={4} placeholder="Tugas, syarat, dan durasi program" />
           </div>
-          {error && <div className="sm:col-span-2"><Galat>{error}</Galat></div>}
-        </div>
-
-        <div className="px-6 py-5 border-t border-ink-150 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="flex-1 rounded-full border border-ink-150 py-3 text-sm font-semibold text-ink-700 hover:bg-ink-100 disabled:opacity-60 transition-colors"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex-1 rounded-full bg-primary py-3 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-60 transition-colors"
-          >
-            {loading ? "Menyimpan..." : "Simpan"}
-          </button>
-        </div>
+          {error && <div className="sm:col-span-2"><Notice tone="error">{error}</Notice></div>}
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -283,39 +253,33 @@ function KartuLamaran({
   };
 
   return (
-    <li className="p-5 rounded-2xl border border-ink-150 bg-white space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <li className="space-y-4 px-5 py-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div>
-          <Link href={`/siswa/${student.userId}`} className="font-semibold text-ink hover:text-primary hover:underline">
+          <Link href={`/siswa/${student.userId}`} className="text-sm font-semibold text-ink hover:text-primary hover:underline">
             {student.user.name}
           </Link>
           <p className="text-sm text-ink-600">
-            {student.class} · {student.major.name} · NIS {student.nis}
+            {student.class}, {student.major.name}. NIS {student.nis}
           </p>
-          <a href={`mailto:${student.user.email}`} className="text-sm text-primary hover:underline">
+          <a href={`mailto:${student.user.email}`} className="text-sm text-ink-600 hover:text-primary hover:underline">
             {student.user.email}
           </a>
         </div>
-        <span className={`px-2.5 py-1 rounded-full border text-xs font-semibold ${status?.color ?? ""}`}>
-          {status?.label ?? lamaran.status}
-        </span>
+        <Status tone={status?.tone ?? "netral"}>{status?.label ?? lamaran.status}</Status>
       </div>
 
       <p className="text-sm text-ink-700">
-        Melamar <strong className="text-ink">{lowongan.role}</strong> di {lowongan.company} pada {formatDate(lamaran.createdAt)}
+        Melamar <strong className="font-semibold text-ink">{lowongan.role}</strong> di {lowongan.company} pada {formatDate(lamaran.createdAt)}
       </p>
 
-      {lamaran.message && (
-        <p className="text-sm text-ink-700 whitespace-pre-wrap max-w-[65ch] rounded-xl border border-ink-150 bg-ink-100/30 px-4 py-3">
-          {lamaran.message}
-        </p>
-      )}
+      {lamaran.message && <Quote label="Pesan siswa">{lamaran.message}</Quote>}
 
       {lamaran.status !== "terkirim" ? (
-        lamaran.bkkNotes && <p className="text-sm text-ink-600">Catatan BKK: {lamaran.bkkNotes}</p>
+        lamaran.bkkNotes && <Quote label="Catatan BKK">{lamaran.bkkNotes}</Quote>
       ) : (
         <>
-          <div>
+          <div className="max-w-[65ch]">
             <label htmlFor={`catatan-${lamaran.id}`} className={LABEL}>
               Catatan untuk siswa (wajib jika ditolak)
             </label>
@@ -327,23 +291,13 @@ function KartuLamaran({
               className={INPUT}
             />
           </div>
-          {error && <Galat>{error}</Galat>}
-          <div className="flex gap-2.5">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => putuskan("tolak")}
-              className="rounded-full border border-rose-200 bg-rose-50 px-5 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 transition-colors"
-            >
-              Tolak
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => putuskan("teruskan")}
-              className="rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors"
-            >
+          {error && <Notice tone="error">{error}</Notice>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={loading} onClick={() => putuskan("teruskan")} className={BTN_PRIMARY}>
               Teruskan ke Perusahaan
+            </button>
+            <button type="button" disabled={loading} onClick={() => putuskan("tolak")} className={BTN_DANGER}>
+              Tolak
             </button>
           </div>
         </>
@@ -395,121 +349,114 @@ export default function BKKLowonganPage() {
   const tampil = filter === "menunggu" ? menunggu : semuaLamaran;
 
   return (
-    <BKKLayout pageTitle="Lowongan Magang">
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-extrabold text-ink tracking-tight">Lowongan Magang</h1>
-          <p className="mt-1 text-base text-ink-700 max-w-[65ch]">
-            Lowongan yang Anda buat langsung tampil di dashboard siswa. Lamaran siswa masuk ke sini untuk Anda putuskan.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setModal("baru")}
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-primary-dark transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          Tambah Lowongan
-        </button>
-      </div>
+    <BKKLayout>
+      <PageHeader
+        title="Lowongan Magang"
+        description="Lowongan yang Anda buat langsung tampil di dashboard siswa. Lamarannya masuk ke sini untuk diputuskan."
+        actions={
+          <button type="button" onClick={() => setModal("baru")} className={BTN_PRIMARY}>Tambah Lowongan</button>
+        }
+      />
 
-      {error && <div className="mb-4"><Galat>{error}</Galat></div>}
+      {error && <Notice tone="error">{error}</Notice>}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-8 h-8 text-ink-300 animate-spin" aria-label="Memuat" />
-        </div>
+        <Loading />
       ) : (
-        <div className="space-y-8">
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="font-heading text-lg font-bold text-ink">Lamaran Siswa</h2>
-              <FilterDropdown
-                label="Filter"
-                value={filter}
-                onChange={setFilter}
-                options={[
-                  { value: "menunggu", label: "Menunggu", count: menunggu.length },
-                  { value: "semua", label: "Semua", count: semuaLamaran.length },
-                ]}
-              />
-            </div>
-            {tampil.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-ink-150">
+        <>
+          <section className="space-y-4">
+            <h2 className={H2}>Daftar lowongan</h2>
+            {items.length === 0 ? (
+              <div className={CARD}>
                 <EmptyState
                   compact
-                  title={filter === "menunggu" ? "Tidak Ada Lamaran Menunggu" : "Belum Ada Lamaran"}
-                  description="Lamaran akan muncul di sini setelah siswa mengajukannya dari dashboard mereka."
+                  title="Belum ada lowongan"
+                  description="Tambahkan lowongan pertama agar siswa bisa mulai melamar."
                 />
               </div>
             ) : (
-              <ul className="space-y-3">
-                {tampil.map(({ lamaran, lowongan }) => (
-                  <KartuLamaran key={lamaran.id} lamaran={lamaran} lowongan={lowongan} onDone={muat} />
-                ))}
-              </ul>
+              <div className={`${CARD} overflow-x-auto`}>
+                <table className={TABLE}>
+                  <thead>
+                    <tr>
+                      <th className={TH}>Posisi</th>
+                      <th className={`${TH} hidden md:table-cell`}>Program</th>
+                      <th className={`${TH} hidden lg:table-cell`}>Batas pendaftaran</th>
+                      <th className={`${TH} hidden sm:table-cell`}>Pelamar</th>
+                      <th className={TH}>Status</th>
+                      <th className={TH} aria-label="Aksi"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ink-150">
+                    {items.map((l) => {
+                      const lewat = l.deadline !== null && new Date(l.deadline) < new Date();
+                      const s = STATUS_LOWONGAN[lewat ? "tutup" : l.status];
+                      return (
+                        <tr key={l.id}>
+                          <td className={TD}>
+                            <p className="font-medium text-ink">{l.role}</p>
+                            <p className="text-ink-600">{l.company}</p>
+                          </td>
+                          <td className={`${TD} hidden md:table-cell`}>
+                            <p>{l.type}{l.location && `, ${l.location}`}</p>
+                            <p className="text-ink-600">Jurusan {l.majorTarget}</p>
+                          </td>
+                          <td className={`${TD} hidden lg:table-cell`}>{l.deadline ? formatDate(l.deadline) : "Tanpa batas"}</td>
+                          <td className={`${TD} hidden tabular-nums sm:table-cell`}>{l.applications.length}</td>
+                          <td className={TD}>
+                            <Status tone={s?.tone ?? "netral"}>{lewat ? "Lewat batas" : s?.label ?? l.status}</Status>
+                          </td>
+                          <td className={`${TD} text-right`}>
+                            <div className="flex flex-col items-end gap-x-4 gap-y-1 sm:flex-row sm:justify-end">
+                              <button type="button" onClick={() => setModal(l)} className={LINK}>Ubah</button>
+                              {l.applications.length === 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => hapus(l)}
+                                  className="cursor-pointer text-sm font-semibold text-rose-600 hover:underline"
+                                >
+                                  Hapus
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
-          <section>
-            <h2 className="mb-3 font-heading text-lg font-bold text-ink">Daftar Lowongan</h2>
-            {items.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-ink-150">
+          <section className="space-y-4">
+            <h2 className={H2}>Lamaran siswa</h2>
+            <Tabs
+              label="Filter lamaran"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "menunggu", label: "Perlu keputusan", count: menunggu.length },
+                { value: "semua", label: "Semua", count: semuaLamaran.length },
+              ]}
+            />
+            <div className={CARD}>
+              {tampil.length === 0 ? (
                 <EmptyState
-                  title="Belum Ada Lowongan"
-                  description="Tambahkan lowongan pertama agar siswa bisa mulai melamar."
-                  action={{ label: "Tambah Lowongan", onClick: () => setModal("baru") }}
+                  compact
+                  title={filter === "menunggu" ? "Tidak ada lamaran menunggu" : "Belum ada lamaran"}
+                  description="Lamaran muncul di sini setelah siswa mengajukannya dari dashboard mereka."
                 />
-              </div>
-            ) : (
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {items.map((l) => {
-                  const lewat = l.deadline !== null && new Date(l.deadline) < new Date();
-                  const s = STATUS_LOWONGAN[lewat ? "tutup" : l.status];
-                  return (
-                    <li key={l.id} className="p-5 rounded-2xl border border-ink-150 bg-white flex flex-col justify-between gap-4">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-heading text-base font-bold text-ink">{l.role}</h3>
-                          <span className={`px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0 ${s?.color ?? ""}`}>
-                            {lewat ? "Lewat batas" : s?.label ?? l.status}
-                          </span>
-                        </div>
-                        <p className="text-sm text-ink-700 mt-0.5">{l.company}</p>
-                        <p className="text-sm text-ink-600 mt-1">
-                          {[l.type, l.location, `Jurusan: ${l.majorTarget}`].filter(Boolean).join(" · ")}
-                        </p>
-                        <p className="text-sm text-ink-600">
-                          {l.deadline ? `Batas: ${formatDate(l.deadline)}` : "Tanpa batas pendaftaran"} · {l.applications.length} pelamar
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setModal(l)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-ink-150 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
-                        >
-                          <Pencil className="w-4 h-4" aria-hidden="true" />
-                          Ubah
-                        </button>
-                        {l.applications.length === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => hapus(l)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-200 text-sm font-semibold text-rose-700 hover:bg-rose-50 transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            Hapus
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+              ) : (
+                <ul className="divide-y divide-ink-150">
+                  {tampil.map(({ lamaran, lowongan }) => (
+                    <KartuLamaran key={lamaran.id} lamaran={lamaran} lowongan={lowongan} onDone={muat} />
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
-        </div>
+        </>
       )}
 
       {modal && (

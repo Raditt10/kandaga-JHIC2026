@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import { SearchX } from "lucide-react";
 
 /**
  * EmptyState — tampilan terstandar untuk keadaan kosong (empty state)
@@ -38,10 +37,10 @@ export interface EmptyStateProps {
  * sekunder, dengan ukuran dan ritme yang sama.
  */
 const PRIMARY_CLASS =
-  "inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition-all duration-200 hover:bg-primary-dark shadow-xs cursor-pointer";
+  "inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-primary-dark cursor-pointer";
 
 const SECONDARY_CLASS =
-  "inline-flex items-center justify-center rounded-full border border-ink-300 bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-ink-700 transition-all duration-200 hover:border-primary hover:text-primary shadow-xs cursor-pointer";
+  "inline-flex items-center justify-center rounded-lg border border-ink-300 bg-white px-4 py-2 text-sm font-semibold text-ink-700 transition-all duration-200 hover:border-primary hover:text-primary cursor-pointer";
 
 function EmptyStateActionButton({
   item,
@@ -68,7 +67,7 @@ function EmptyStateActionButton({
 }
 
 export function EmptyState({
-  icon = <SearchX className="w-8 h-8 text-[#8B1A2F]" />,
+  icon,
   title,
   description,
   action,
@@ -91,12 +90,12 @@ export function EmptyState({
         </div>
       )}
 
-      <h3 className="font-heading text-base sm:text-lg font-bold tracking-tight text-ink/75">
+      <h3 className="font-heading text-base font-semibold text-ink">
         {title}
       </h3>
 
       {description && (
-        <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-ink-600/70 max-w-md mx-auto">
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-600 max-w-md mx-auto">
           {description}
         </p>
       )}

@@ -1,5 +1,3 @@
-import { Medal } from "lucide-react"
-
 export type Badge = { tier: string; nama: string }
 
 const WARNA: Record<string, string> = {
@@ -14,9 +12,8 @@ export default function BadgeKarya({ badges }: { badges?: Badge[] }) {
   return badges?.map((b) => (
     <span
       key={b.tier}
-      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${WARNA[b.tier] ?? WARNA.silver}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${WARNA[b.tier] ?? WARNA.silver}`}
     >
-      <Medal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       {b.nama}
     </span>
   ))

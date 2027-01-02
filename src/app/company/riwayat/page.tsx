@@ -6,13 +6,6 @@
  * Heading outline:
  *   h1: "Riwayat Permintaan"
  *     h2: judul karya di tiap item riwayat
- *
- * Status badge mapping sesuai alurMitra.md §5:
- *   terkirim    → info (biru)
- *   ditinjau    → pending (kuning)
- *   klarifikasi → pending (kuning, label berbeda — butuh aksi)
- *   diteruskan  → success (hijau)
- *   ditolak     → error (merah)
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -21,21 +14,9 @@ import Link from "next/link";
 import CompanyLayout from "@/components/company/CompanyLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
-  ClipboardList, Loader2, AlertCircle,
-  Clock, Eye, MessageSquare, CheckCircle2, XCircle,
-} from "lucide-react";
-
-// ── Status mapping (alurMitra §5) ─────────────────────────────────────────
-
-type StatusKey = "terkirim" | "ditinjau" | "klarifikasi" | "diteruskan" | "ditolak";
-
-const STATUS_MAP: Record<StatusKey, { label: string; color: string; icon: React.ElementType }> = {
-  terkirim:    { label: "Terkirim, menunggu ditinjau",  color: "bg-blue-100 text-blue-700 border-blue-200",    icon: Clock },
-  ditinjau:    { label: "Sedang ditinjau BKK",          color: "bg-amber-100 text-amber-700 border-amber-200", icon: Eye },
-  klarifikasi: { label: "Perlu klarifikasi dari Anda",  color: "bg-amber-100 text-amber-800 border-amber-200", icon: MessageSquare },
-  diteruskan:  { label: "Diteruskan ke siswa",          color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
-  ditolak:     { label: "Tidak dapat diproses",         color: "bg-rose-100 text-rose-700 border-rose-200",    icon: XCircle },
-};
+  BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, Loading, Notice, PageHeader, Quote, Status, Tabs,
+} from "@/components/dashboard/kit";
+import { STATUS_MINAT, TUJUAN_MINAT } from "@/lib/status-minat";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -56,12 +37,6 @@ type RiwayatItem = {
     siswaNama:    string;
     year:         number;
   };
-};
-
-const TUJUAN_LABEL: Record<string, string> = {
-  magang:      "Magang / PKL",
-  kerja:       "Rekrutmen Kerja",
-  kolaborasi:  "Kolaborasi Proyek",
 };
 
 function formatDate(iso: string) {
@@ -97,132 +72,62 @@ function FormBalasan({ id, onSent }: { id: string; onSent: () => void }) {
   };
 
   return (
-    <form onSubmit={kirim} className="mx-4 mb-4 space-y-2">
-      <label htmlFor={`balasan-${id}`} className="block text-sm font-semibold text-ink">
-        Balasan Anda
-      </label>
-      <textarea
-        id={`balasan-${id}`}
-        value={balasan}
-        onChange={(e) => setBalasan(e.target.value)}
-        required
-        minLength={10}
-        maxLength={1000}
-        rows={3}
-        placeholder="Jawab pertanyaan BKK (min. 10 karakter)..."
-        className="w-full rounded-xl border border-ink-150 px-4 py-3 text-sm text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition resize-none"
-      />
-      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-      <button
-        type="submit"
-        disabled={loading}
-        className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-60 transition-colors"
-      >
-        {loading ? "Mengirim..." : "Kirim Balasan"}
+    <form onSubmit={kirim} className="space-y-3">
+      <div>
+        <label htmlFor={`balasan-${id}`} className={LABEL}>Balasan Anda</label>
+        <textarea
+          id={`balasan-${id}`}
+          value={balasan}
+          onChange={(e) => setBalasan(e.target.value)}
+          required
+          minLength={10}
+          maxLength={1000}
+          rows={3}
+          className={INPUT}
+        />
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+      <button type="submit" disabled={loading} className={BTN_PRIMARY}>
+        {loading ? "Mengirim…" : "Kirim Balasan"}
       </button>
     </form>
   );
 }
 
-function RiwayatCard({ item, onReplied }: { item: RiwayatItem; onReplied: () => void }) {
-  const statusKey = item.status as StatusKey;
-  const statusInfo = STATUS_MAP[statusKey] ?? {
-    label: item.status,
-    color: "bg-ink-100 text-ink-600 border-ink-150",
-    icon:  Clock,
-  };
-  const StatusIcon = statusInfo.icon;
-  const needsAction = statusKey === "klarifikasi";
+function BarisRiwayat({ item, onReplied }: { item: RiwayatItem; onReplied: () => void }) {
+  const s = STATUS_MINAT[item.status];
+  const perluBalas = item.status === "klarifikasi";
 
   return (
-    <article className={`rounded-2xl border bg-white overflow-hidden transition-shadow hover:shadow-sm ${
-      needsAction ? "border-amber-300" : "border-ink-150"
-    }`}>
-      <div className="flex gap-4 p-4 sm:p-5">
-
-        {/* Thumbnail karya */}
-        <div className="relative h-20 w-20 shrink-0 rounded-xl overflow-hidden bg-ink-100">
-          {item.karya.thumbnailUrl ? (
-            <Image
-              src={item.karya.thumbnailUrl}
-              alt={item.karya.title}
-              fill
-              className="object-cover"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <ClipboardList className="w-6 h-6 text-ink-300" aria-hidden="true" />
-            </div>
-          )}
-        </div>
-
-        {/* Konten */}
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            {/* h2 — di bawah h1 halaman */}
-            <h2 className="font-heading text-sm font-bold text-ink leading-snug line-clamp-2">
-              {item.karya.title}
-            </h2>
-            {/* Badge status */}
-            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold shrink-0 ${statusInfo.color}`}>
-              <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
-              {statusInfo.label}
-            </span>
-          </div>
-
-          {/* Meta */}
-          <p className="text-xs text-ink-600">
-            {item.karya.jurusanNama} · {item.karya.siswaNama} · {item.karya.year}
-          </p>
-
-          {/* Detail permintaan */}
-          <div className="flex flex-wrap gap-3 text-xs text-ink-600">
-            <span className="font-medium text-ink">{TUJUAN_LABEL[item.tujuan] ?? item.tujuan}</span>
-            <span>·</span>
-            <span>Dikirim {formatDate(item.createdAt)}</span>
-            {item.updatedAt !== item.createdAt && (
-              <>
-                <span>·</span>
-                <span>Diperbarui {formatDate(item.updatedAt)}</span>
-              </>
-            )}
-          </div>
-        </div>
+    <li className="flex gap-5 p-5">
+      <div className="relative hidden h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-ink-100 sm:block">
+        {item.karya.thumbnailUrl && (
+          <Image src={item.karya.thumbnailUrl} alt="" fill sizes="96px" className="object-cover" />
+        )}
       </div>
 
-      {/* Catatan BKK — tampil untuk klarifikasi dan ditolak */}
-      {item.catatanBkk && (
-        <div className={`mx-4 mb-4 rounded-xl px-4 py-3 text-sm ${
-          needsAction
-            ? "border border-amber-200 bg-amber-50 text-amber-800"
-            : "border border-ink-150 bg-ink-100 text-ink-700"
-        }`}>
-          <p className="font-semibold text-xs mb-1">
-            {needsAction ? "Catatan BKK — tindakan diperlukan:" : "Catatan BKK:"}
-          </p>
-          <p className="leading-relaxed">{item.catatanBkk}</p>
+      <div className="min-w-0 flex-1 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink">{item.karya.title}</h2>
+            <p className="text-sm text-ink-600">{item.karya.siswaNama}, {item.karya.jurusanNama}</p>
+            <p className="text-sm text-ink-600">
+              {TUJUAN_MINAT[item.tujuan] ?? item.tujuan}, dikirim {formatDate(item.createdAt)}
+            </p>
+          </div>
+          <Status tone={s?.tone ?? "netral"}>{s?.label ?? item.status}</Status>
         </div>
-      )}
 
-      {item.balasan && (
-        <div className="mx-4 mb-4 rounded-xl border border-ink-150 bg-white px-4 py-3 text-sm text-ink-700">
-          <p className="font-semibold text-xs mb-1">Balasan Anda:</p>
-          <p className="leading-relaxed whitespace-pre-wrap">{item.balasan}</p>
-        </div>
-      )}
+        {item.catatanBkk && <Quote label="Catatan BKK">{item.catatanBkk}</Quote>}
+        {item.balasan && <Quote label="Balasan Anda">{item.balasan}</Quote>}
+        {perluBalas && <FormBalasan id={item.id} onSent={onReplied} />}
 
-      {needsAction && <FormBalasan id={item.id} onSent={onReplied} />}
-
-      {/* Pesan yang dikirim — collapsible singkat */}
-      <details className="mx-4 mb-4">
-        <summary className="text-xs font-semibold text-ink-600 cursor-pointer hover:text-ink transition-colors">
-          Lihat pesan yang dikirim
-        </summary>
-        <p className="mt-2 text-sm text-ink-700 leading-relaxed bg-ink-100 rounded-xl px-4 py-3">
-          {item.pesan}
-        </p>
-      </details>
-    </article>
+        <details>
+          <summary className="cursor-pointer text-sm text-ink-600 hover:text-ink">Pesan yang dikirim</summary>
+          <div className="mt-3"><Quote label={formatDate(item.createdAt)}>{item.pesan}</Quote></div>
+        </details>
+      </div>
+    </li>
   );
 }
 
@@ -230,6 +135,7 @@ function RiwayatCard({ item, onReplied }: { item: RiwayatItem; onReplied: () => 
 
 export default function RiwayatPage() {
   const [items, setItems]     = useState<RiwayatItem[]>([]);
+  const [filter, setFilter]   = useState("semua");
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
 
@@ -250,83 +156,50 @@ export default function RiwayatPage() {
 
   useEffect(() => { fetchRiwayat(); }, [fetchRiwayat]);
 
-  // Hitung ringkasan status
-  const counts = items.reduce<Record<string, number>>((acc, item) => {
-    acc[item.status] = (acc[item.status] ?? 0) + 1;
-    return acc;
-  }, {});
+  const statusAda = Object.keys(STATUS_MINAT).filter((k) => items.some((i) => i.status === k));
+  const tampil = filter === "semua" ? items : items.filter((i) => i.status === filter);
 
   return (
     <CompanyLayout>
+      <PageHeader
+        title="Riwayat Permintaan"
+        description="Semua minat magang, rekrutmen, dan kolaborasi yang pernah Anda ajukan."
+        actions={<Link href="/company/katalog" className={BTN_SECONDARY}>Ajukan Minat Baru</Link>}
+      />
 
-      {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="font-heading text-2xl font-extrabold text-ink tracking-tight">
-            Riwayat Permintaan
-          </h1>
-          <p className="mt-1 text-base text-ink-700 max-w-[65ch]">
-            {items.length > 0
-              ? `${items.length} permintaan tercatat.`
-              : "Semua ajuan minat rekrutmen dan magang Anda."}
-          </p>
-        </div>
-        <Link
-          href="/company/katalog"
-          className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-colors"
-        >
-          Ajukan Minat Baru
-        </Link>
-      </div>
+      {error && <Notice tone="error">{error}</Notice>}
 
-      {/* Ringkasan status */}
-      {items.length > 0 && (
-        <div className="mb-6 flex flex-wrap gap-2">
-          {(Object.keys(STATUS_MAP) as StatusKey[])
-            .filter((k) => counts[k])
-            .map((k) => {
-              const { label, color, icon: Icon } = STATUS_MAP[k];
-              return (
-                <span key={k} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold ${color}`}>
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  {label}
-                  <span className="ml-0.5 font-bold">({counts[k]})</span>
-                </span>
-              );
-            })}
-        </div>
-      )}
-
-      {/* Error */}
-      {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
-      {/* Loading */}
       {loading ? (
-        <div className="flex justify-center py-24">
-          <Loader2 className="w-8 h-8 text-ink-300 animate-spin" aria-hidden="true" />
-        </div>
+        <Loading />
       ) : items.length === 0 ? (
-        <EmptyState
-          title="Belum Ada Permintaan"
-          description="Jelajahi katalog karya siswa dan ajukan minat rekrutmen atau magang pertama Anda."
-          action={{
-            label: "Jelajahi Katalog",
-            href: "/company/katalog",
-          }}
-        />
+        <div className={CARD}>
+          <EmptyState
+            title="Belum ada permintaan"
+            description="Ajukan minat pada sebuah karya di katalog, lalu pantau statusnya di sini."
+          />
+        </div>
       ) : (
-        <div className="space-y-4">
-          {items.map((item) => (
-            <RiwayatCard key={item.id} item={item} onReplied={fetchRiwayat} />
-          ))}
+        <div className="space-y-5">
+          <Tabs
+            label="Filter status permintaan"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "semua", label: "Semua", count: items.length },
+              ...statusAda.map((k) => ({
+                value: k,
+                label: STATUS_MINAT[k].label,
+                count: items.filter((i) => i.status === k).length,
+              })),
+            ]}
+          />
+          <ul className={`${CARD} divide-y divide-ink-150`}>
+            {tampil.map((item) => (
+              <BarisRiwayat key={item.id} item={item} onReplied={fetchRiwayat} />
+            ))}
+          </ul>
         </div>
       )}
-
     </CompanyLayout>
   );
 }

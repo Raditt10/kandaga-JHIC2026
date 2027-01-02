@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState, useMemo, useCallback, Suspense } from "react"
+import React, { useEffect, useState, Suspense } from "react"
 import Image from "next/image"
 import { useSearchParams } from "next/navigation"
 import DashboardLayout, { DashboardTab } from "@/components/DashboardLayout"
@@ -10,39 +10,14 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import ExtraImages from "@/components/ui/ExtraImages"
 import DeleteRequests from "@/components/teacher/DeleteRequests"
 import { FilterDropdown } from "@/components/ui/FilterDropdown"
-import { useSession } from "next-auth/react"
 import {
-  BookOpen,
-  CheckCircle,
-  Award,
-  Clock,
-  LayoutDashboard,
-  ClipboardCheck,
-  Users,
-  History,
-  Search,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
-  ChevronRight,
-  ChevronLeft,
-  FileCode,
-  FlaskConical,
-  Wifi,
-  Filter,
-  X,
-  Settings,
-  Loader2,
-  Medal,
-  Eye,
-  ChevronDown,
-  FolderGit2,
-  ArrowUpRight,
-} from "lucide-react"
+  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, H2, INPUT, LABEL, LINK, Loading, Modal, Notice,
+  PageHeader, Pagination, Quote, StatStrip, Tabs,
+} from "@/components/dashboard/kit"
+import TabelKarya, { StatusKarya, tanggalKarya } from "@/components/dashboard/TabelKarya"
+import { CheckCircle2, FolderGit2, LayoutDashboard } from "lucide-react"
 
 // ── Tipe data dari /api/teacher/projects ────────────────────────────────
-type TeacherScope = { majorName: string | null; projectType: string | null } | null
-
 type TProject = {
   id: string
   title: string
@@ -66,233 +41,171 @@ type TProject = {
   deleteRequestedAt: string | null
 }
 
-type TSiswa = {
-  id: string
-  name: string
-  class: string
-  nis: string
-  totalKarya: number
-  disetujui: number
-  menunggu: number
-  karya: { id: string; title: string; status: string; score: number | null }[]
-}
+type TStats = { menunggu: number; disetujui: number; revisi: number; siswaBimbingan: number }
 
-type TStats = { menunggu: number; disetujui: number; revisi: number; ditolak?: number; siswaBimbingan: number }
+const PAGE_SIZE = 15
 
-const PAGE_SIZE = 6
-
-const STATUS_TABS: { key: string; label: string }[] = [
-  { key: "all", label: "Semua" },
-  { key: "pending", label: "Menunggu" },
-  { key: "approved", label: "Disetujui" },
-  { key: "revisi", label: "Perlu Revisi" },
-  { key: "rejected", label: "Ditolak" },
+const BADGE_TIER = [
+  { tier: "gold", label: "Karya Unggulan", desc: "Terbaik di jurusannya" },
+  { tier: "silver", label: "Karya Terpilih", desc: "Berkualitas dan layak disorot" },
+  { tier: "bronze", label: "Karya Baik", desc: "Memenuhi standar dengan baik" },
 ]
 
-const STATUS_STYLE: Record<string, string> = {
-  approved: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
-  pending: "bg-amber-50 text-amber-700 border-amber-200/60",
-  revisi: "bg-blue-50 text-blue-700 border-blue-200/60",
-  rejected: "bg-rose-50 text-rose-700 border-rose-200/60",
+const DIALOG_KURASI = {
+  approve: { judul: "Setujui dan tayangkan karya", tombol: "Setujui" },
+  revisi: { judul: "Minta revisi", tombol: "Kirim Catatan" },
+  reject: { judul: "Tolak karya", tombol: "Tolak Karya" },
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  approved: "Disetujui",
-  pending: "Menunggu",
-  revisi: "Perlu Revisi",
-  rejected: "Ditolak",
-}
+const VALID_TABS = ["dashboard", "antrean", "karya-terverifikasi", "profil", "pengaturan"]
+/** Alamat lama yang isinya sudah digabung ke "Karya Terverifikasi". */
+const TAB_LAMA = ["siswa-bimbingan", "riwayat"]
 
-const STATUS_KURASI: Record<string, string> = {
-  pending: "Menunggu Review",
-  approved: "Disetujui",
-  revisi: "Perlu Revisi",
-  rejected: "Ditolak",
-  private: "Disembunyikan Siswa",
-}
+/** Daftar karya dengan pencarian dan filter, dipakai menu Kurasi Karya dan Karya Terverifikasi. */
+function DaftarKarya({
+  projects,
+  bisaUrut = false,
+  onLihat,
+}: {
+  projects: TProject[]
+  bisaUrut?: boolean
+  onLihat: (p: TProject) => void
+}) {
+  const [cari, setCari] = useState("")
+  const [jurusan, setJurusan] = useState("all")
+  const [urutan, setUrutan] = useState("newest")
+  const [page, setPage] = useState(1)
 
-function tanggal(iso: string | null): string {
-  if (!iso) return "—"
-  return new Date(iso).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
-
-/** Karya antrean → bentuk yang dipakai tab "Antrean". */
-function toQueueItem(p: TProject) {
-  return {
-    id: p.id,
-    title: p.title,
-    studentName: p.studentName,
-    classRoom: p.studentClass,
-    major: p.majorLabel,
-    category: p.category,
-    submittedAt: tanggal(p.submittedAt),
-    summary: p.summary,
-    techStack: p.techStack,
-    status: p.status,
-    raw: p,
+  const q = cari.trim().toLowerCase()
+  const hasil = projects.filter(
+    (p) =>
+      (jurusan === "all" || p.category === jurusan) &&
+      `${p.title} ${p.studentName} ${p.studentClass} ${p.advisorName} ${p.summary} ${p.techStack.join(" ")}`
+        .toLowerCase()
+        .includes(q)
+  )
+  if (bisaUrut) {
+    hasil.sort((a, b) =>
+      urutan === "score-desc"
+        ? (b.score ?? 0) - (a.score ?? 0)
+        : urutan === "score-asc"
+        ? (a.score ?? 0) - (b.score ?? 0)
+        : Date.parse(b.publishedAt ?? b.submittedAt) - Date.parse(a.publishedAt ?? a.submittedAt)
+    )
   }
-}
+  const totalPages = Math.max(1, Math.ceil(hasil.length / PAGE_SIZE))
+  const halaman = Math.min(page, totalPages)
 
-/** Karya riwayat → bentuk yang dipakai tab "Riwayat Kurasi". */
-function toHistoryItem(p: TProject) {
-  return {
-    id: p.id,
-    title: p.title,
-    studentName: p.studentName,
-    major: p.majorLabel,
-    verifiedAt: tanggal(p.publishedAt),
-    score: p.score,
-    notes: p.reviewNotes ?? "Tanpa catatan.",
-    status: p.status,
-    raw: p,
-  }
-}
+  return (
+    <>
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+        <input
+          type="search"
+          aria-label="Cari karya atau siswa"
+          placeholder="Cari karya atau siswa"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          className={`${INPUT} sm:max-w-sm`}
+        />
+        <div className="flex flex-wrap gap-3">
+          <FilterDropdown
+            label="Jurusan"
+            value={jurusan}
+            onChange={setJurusan}
+            options={[
+              { value: "all", label: "Semua" },
+              { value: "RPL", label: "RPL" },
+              { value: "TKJ", label: "TKJ" },
+              { value: "KA", label: "Analis Kimia" },
+            ]}
+          />
+          {bisaUrut && (
+            <FilterDropdown
+              label="Urutan"
+              value={urutan}
+              onChange={setUrutan}
+              options={[
+                { value: "newest", label: "Terbaru" },
+                { value: "score-desc", label: "Nilai tertinggi" },
+                { value: "score-asc", label: "Nilai terendah" },
+              ]}
+            />
+          )}
+        </div>
+      </div>
 
-const VALID_TEACHER_TABS = ["dashboard", "antrean", "karya-terverifikasi", "siswa-bimbingan", "riwayat", "profil", "pengaturan"]
+      {hasil.length === 0 ? (
+        <div className={CARD}>
+          <EmptyState
+            title={projects.length === 0 ? "Belum ada karya di sini" : "Karya tidak ditemukan"}
+            description={
+              projects.length === 0
+                ? "Karya siswa akan muncul setelah diajukan atau diputuskan."
+                : "Tidak ada karya yang sesuai dengan filter atau kata kunci."
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <TabelKarya
+            items={hasil.slice((halaman - 1) * PAGE_SIZE, halaman * PAGE_SIZE)}
+            aksi={(p) => <button type="button" onClick={() => onLihat(p)} className={LINK}>Tinjau</button>}
+          />
+          <Pagination page={halaman} totalPages={totalPages} onChange={setPage} info={`${hasil.length} karya`} />
+        </>
+      )}
+    </>
+  )
+}
 
 function TeacherDashboardContent() {
-  const { data: session } = useSession()
-  const searchParams = useSearchParams()
-  const tabParam = searchParams.get("tab")
+  // Tab aktif hanya disimpan di URL, jadi hasil render server dan browser selalu sama.
+  const tabParam = useSearchParams().get("tab") ?? "dashboard"
+  const activeTab = TAB_LAMA.includes(tabParam)
+    ? "karya-terverifikasi"
+    : VALID_TABS.includes(tabParam)
+    ? tabParam
+    : "dashboard"
 
-  const initialTab = useMemo(() => {
-    if (tabParam && VALID_TEACHER_TABS.includes(tabParam)) {
-      return tabParam === "siswa-bimbingan" || tabParam === "riwayat" ? "karya-terverifikasi" : tabParam
-    }
-    if (typeof window !== "undefined") {
-      try {
-        const saved = sessionStorage.getItem("kandaga_teacher_tab")
-        if (saved && VALID_TEACHER_TABS.includes(saved) && saved !== "dashboard") {
-          return saved === "siswa-bimbingan" || saved === "riwayat" ? "karya-terverifikasi" : saved
-        }
-      } catch {}
-    }
-    return "dashboard"
-  }, [tabParam])
-
-  const [activeTab, setActiveTab] = useState<string>(initialTab)
-  const [searchQuery, setSearchQuery] = useState("")
-
-  const handleTabChange = useCallback((tabId: string) => {
-    if (!VALID_TEACHER_TABS.includes(tabId)) return
-    const targetTab = tabId === "siswa-bimbingan" || tabId === "riwayat" ? "karya-terverifikasi" : tabId
-    setActiveTab(targetTab)
-    if (typeof window !== "undefined") {
-      try {
-        sessionStorage.setItem("kandaga_teacher_tab", targetTab)
-        const url = new URL(window.location.href)
-        if (targetTab === "dashboard") {
-          url.searchParams.delete("tab")
-        } else {
-          url.searchParams.set("tab", targetTab)
-        }
-        window.history.replaceState(null, "", url.toString())
-      } catch (e) {
-        console.error("Teacher tab sync error:", e)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    if (tabParam && VALID_TEACHER_TABS.includes(tabParam)) {
-      const resolved = tabParam === "siswa-bimbingan" || tabParam === "riwayat" ? "karya-terverifikasi" : tabParam
-      setActiveTab(resolved)
-      try {
-        sessionStorage.setItem("kandaga_teacher_tab", resolved)
-      } catch {}
-    }
-  }, [tabParam])
+  const handleTabChange = (tabId: string) => {
+    window.history.replaceState(null, "", tabId === "dashboard" ? "/teacher" : `/teacher?tab=${tabId}`)
+    window.scrollTo(0, 0)
+  }
 
   // ── Data dari database ──────────────────────────────────────────────
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [scope, setScope] = useState<TeacherScope>(null)
-  const [stats, setStats] = useState<TStats>({
-    menunggu: 0,
-    disetujui: 0,
-    revisi: 0,
-    siswaBimbingan: 0,
-  })
-  const [queueRaw, setQueueRaw] = useState<TProject[]>([])
-  const [historyRaw, setHistoryRaw] = useState<TProject[]>([])
-  const [siswa, setSiswa] = useState<TSiswa[]>([])
+  const [stats, setStats] = useState<TStats>({ menunggu: 0, disetujui: 0, revisi: 0, siswaBimbingan: 0 })
+  const [antrean, setAntrean] = useState<TProject[]>([])
+  const [riwayat, setRiwayat] = useState<TProject[]>([])
+
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [detailProject, setDetailProject] = useState<TProject | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
 
   // ── Dialog kurasi ───────────────────────────────────────────────────
-  const [review, setReview] = useState<{
-    item: TProject
-    action: "approve" | "revisi" | "reject"
-  } | null>(null)
+  const [review, setReview] = useState<{ item: TProject; action: "approve" | "revisi" | "reject" } | null>(null)
   const [notes, setNotes] = useState("")
   const [score, setScore] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
 
-  // ── Dialog badge ────────────────────────────────────────────────────────
+  // ── Dialog badge ────────────────────────────────────────────────────
   const [badgeTarget, setBadgeTarget] = useState<TProject | null>(null)
   const [badgeSubmitting, setBadgeSubmitting] = useState(false)
   const [badgeError, setBadgeError] = useState<string | null>(null)
 
-  // ── Filter, pencarian & paginasi kurasi karya ────────────────────────────
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [categoryFilter, setCategoryFilter] = useState("all")
-  const [curationSearch, setCurationSearch] = useState("")
-  const [debouncedCurationQuery, setDebouncedCurationQuery] = useState("")
-  const [curationPage, setCurationPage] = useState(1)
-  const [detailProject, setDetailProject] = useState<TProject | null>(null)
-
-  // ── Filter & paginasi karya terverifikasi ────────────────────────────────
-  const [verifiedSearch, setVerifiedSearch] = useState("")
-  const [debouncedVerifiedQuery, setDebouncedVerifiedQuery] = useState("")
-  const [verifiedCategory, setVerifiedCategory] = useState("all")
-  const [verifiedSort, setVerifiedSort] = useState<"newest" | "score-desc" | "score-asc">("newest")
-  const [verifiedPage, setVerifiedPage] = useState(1)
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDebouncedCurationQuery(curationSearch)
-      setCurationPage(1)
-    }, 350)
-    return () => clearTimeout(t)
-  }, [curationSearch])
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDebouncedVerifiedQuery(verifiedSearch)
-      setVerifiedPage(1)
-    }, 300)
-    return () => clearTimeout(t)
-  }, [verifiedSearch])
-
-  // Bila pengguna mengakses tab riwayat atau siswa-bimbingan, arahkan ke karya-terverifikasi
-  useEffect(() => {
-    if (activeTab === "riwayat" || activeTab === "siswa-bimbingan") {
-      setActiveTab("karya-terverifikasi")
-    }
-  }, [activeTab])
-
-  // ── Expanded queue item (fallback detail inline) ─────────────────────────
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-
   const muat = async () => {
-    setLoading(true)
     setError(null)
     try {
       const res = await fetch("/api/teacher/projects", { cache: "no-store" })
       const data = await res.json()
-      if (!res.ok) {
-        setError(data.error || "Gagal memuat data kurasi.")
-      } else {
-        if (data.error) setError(data.error)
-        setScope(data.scope ?? null)
-        setStats(data.stats ?? { menunggu: 0, disetujui: 0, revisi: 0, ditolak: 0, siswaBimbingan: 0 })
-        setQueueRaw(data.antrean ?? [])
-        setHistoryRaw(data.riwayat ?? [])
-        setSiswa(data.siswa ?? [])
+      if (data.error) setError(data.error)
+      else if (!res.ok) setError("Gagal memuat data kurasi.")
+      if (res.ok) {
+        if (data.stats) setStats(data.stats)
+        setAntrean(data.antrean ?? [])
+        setRiwayat(data.riwayat ?? [])
       }
     } catch {
       setError("Terjadi kesalahan koneksi saat memuat data kurasi.")
@@ -302,115 +215,11 @@ function TeacherDashboardContent() {
 
   useEffect(() => {
     muat()
-    // sengaja hanya sekali saat halaman dibuka
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Gabungkan semua karya antrean & riwayat dalam lingkup guru
-  const allProjects = useMemo(() => {
-    const map = new Map<string, TProject>()
-    for (const p of queueRaw) map.set(p.id, p)
-    for (const p of historyRaw) map.set(p.id, p)
-    return Array.from(map.values())
-  }, [queueRaw, historyRaw])
-
-  const countFor = (key: string): number => {
-    if (key === "all") return allProjects.length
-    return allProjects.filter((p) => p.status === key).length
-  }
-
-  // Filter karya berdasarkan status, kategori jurusan, dan kata kunci pencarian
-  const filteredProjects = useMemo(() => {
-    return allProjects.filter((p) => {
-      if (statusFilter !== "all" && p.status !== statusFilter) return false
-      if (categoryFilter !== "all" && p.category !== categoryFilter) return false
-      if (debouncedCurationQuery.trim()) {
-        const q = debouncedCurationQuery.trim().toLowerCase()
-        const text = `${p.title} ${p.studentName} ${p.studentClass} ${p.advisorName} ${p.summary} ${p.category} ${p.majorLabel}`.toLowerCase()
-        if (!text.includes(q)) return false
-      }
-      return true
-    })
-  }, [allProjects, statusFilter, categoryFilter, debouncedCurationQuery])
-
-  const totalCuration = filteredProjects.length
-  const totalPages = Math.max(1, Math.ceil(totalCuration / PAGE_SIZE))
-  const paginatedProjects = useMemo(() => {
-    const start = (curationPage - 1) * PAGE_SIZE
-    return filteredProjects.slice(start, start + PAGE_SIZE)
-  }, [filteredProjects, curationPage])
-
-  const startItem = totalCuration === 0 ? 0 : (curationPage - 1) * PAGE_SIZE + 1
-  const endItem = Math.min(totalCuration, curationPage * PAGE_SIZE)
-
-  const resetFilters = () => {
-    setCurationSearch("")
-    setCategoryFilter("all")
-    setStatusFilter("all")
-    setCurationPage(1)
-  }
-
-  // ── Data & paginasi karya terverifikasi ──
-  const verifiedProjects = useMemo(() => {
-    const list = allProjects.filter((p) => p.status === "approved")
-    return list
-      .filter((p) => {
-        if (verifiedCategory !== "all" && p.category !== verifiedCategory) return false
-        if (debouncedVerifiedQuery.trim()) {
-          const q = debouncedVerifiedQuery.trim().toLowerCase()
-          const text = `${p.title} ${p.studentName} ${p.studentClass} ${p.summary} ${p.techStack?.join(" ") || ""}`.toLowerCase()
-          if (!text.includes(q)) return false
-        }
-        return true
-      })
-      .sort((a, b) => {
-        if (verifiedSort === "score-desc") {
-          return (b.score ?? 0) - (a.score ?? 0)
-        }
-        if (verifiedSort === "score-asc") {
-          return (a.score ?? 0) - (b.score ?? 0)
-        }
-        const dateA = new Date(a.publishedAt || a.submittedAt).getTime()
-        const dateB = new Date(b.publishedAt || b.submittedAt).getTime()
-        return dateB - dateA
-      })
-  }, [allProjects, verifiedCategory, debouncedVerifiedQuery, verifiedSort])
-
-  const VERIFIED_PAGE_SIZE = 6
-  const totalVerified = verifiedProjects.length
-  const totalVerifiedPages = Math.max(1, Math.ceil(totalVerified / VERIFIED_PAGE_SIZE))
-  const paginatedVerifiedProjects = useMemo(() => {
-    const start = (verifiedPage - 1) * VERIFIED_PAGE_SIZE
-    return verifiedProjects.slice(start, start + VERIFIED_PAGE_SIZE)
-  }, [verifiedProjects, verifiedPage])
-
-  const verifiedStartItem = totalVerified === 0 ? 0 : (verifiedPage - 1) * VERIFIED_PAGE_SIZE + 1
-  const verifiedEndItem = Math.min(totalVerified, verifiedPage * VERIFIED_PAGE_SIZE)
-
-  const resetVerifiedFilters = () => {
-    setVerifiedSearch("")
-    setVerifiedCategory("all")
-    setVerifiedSort("newest")
-    setVerifiedPage(1)
-  }
-
-  // Bentuk data yang dipakai JSX
-  const curationQueue = queueRaw
-    .map(toQueueItem)
-    .filter((item) =>
-      searchQuery.trim() === ""
-        ? true
-        : `${item.title} ${item.studentName} ${item.major}`
-            .toLowerCase()
-            .includes(searchQuery.trim().toLowerCase())
-    )
-  const verifiedHistory = historyRaw.map(toHistoryItem)
-
-  const bernilai = historyRaw.filter((p) => typeof p.score === "number")
-  const rataNilai =
-    bernilai.length > 0
-      ? (bernilai.reduce((a, p) => a + (p.score as number), 0) / bernilai.length).toFixed(1)
-      : null
+  const semua = [...new Map([...antrean, ...riwayat].map((p) => [p.id, p])).values()]
+  const jumlah = (status: string) => semua.filter((p) => p.status === status).length
+  const permintaanHapus = riwayat.filter((p) => p.deleteRequestedAt)
 
   const bukaReview = (item: TProject, action: "approve" | "revisi" | "reject") => {
     setReview({ item, action })
@@ -419,25 +228,10 @@ function TeacherDashboardContent() {
     setFormError(null)
   }
 
-  const handleApprove = (id: string) => {
-    const item = allProjects.find((p) => p.id === id)
-    if (item) bukaReview(item, "approve")
-  }
-
-  const handleRevision = (id: string) => {
-    const item = allProjects.find((p) => p.id === id)
-    if (item) bukaReview(item, "revisi")
-  }
-
-  const handleReject = (id: string) => {
-    const item = allProjects.find((p) => p.id === id)
-    if (item) bukaReview(item, "reject")
-  }
-
   const kirimReview = async () => {
     if (!review) return
-    if (review.action === "revisi" && notes.trim().length < 10) {
-      setFormError("Catatan revisi wajib diisi, minimal 10 karakter.")
+    if (review.action !== "approve" && notes.trim().length < 10) {
+      setFormError("Catatan wajib diisi, minimal 10 karakter.")
       return
     }
     setSubmitting(true)
@@ -491,7 +285,7 @@ function TeacherDashboardContent() {
         setBadgeSubmitting(false)
         return
       }
-      setToast(tier ? `Badge "${data.badges?.[0]?.name}" diberikan.` : "Badge karya berhasil dicabut.")
+      setToast(tier ? `Badge ${data.badges?.[0]?.name} diberikan.` : "Badge karya berhasil dicabut.")
       setBadgeTarget(null)
       setDetailProject(null)
       muat()
@@ -503,1136 +297,322 @@ function TeacherDashboardContent() {
   }
 
   const teacherTabs: DashboardTab[] = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-    },
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     {
       id: "antrean",
       label: "Kurasi Karya",
       icon: FolderGit2,
       badge: stats.menunggu > 0 ? `${stats.menunggu}` : undefined,
     },
-    {
-      id: "karya-terverifikasi",
-      label: "Karya Terverifikasi",
-      icon: CheckCircle2,
-      badge: stats.disetujui > 0 ? `${stats.disetujui}` : undefined,
-    },
+    { id: "karya-terverifikasi", label: "Karya Terverifikasi", icon: CheckCircle2 },
   ]
+
+  const halamanKarya = activeTab !== "profil" && activeTab !== "pengaturan"
 
   return (
     <DashboardLayout
-      roleTitle="Teacher / Guru Portal"
+      roleTitle="Guru"
       roleSlug="teacher"
-      badgeColor="from-amber-600 to-orange-600"
-      icon={BookOpen}
       tabs={teacherTabs}
       activeTab={activeTab}
       onTabChange={handleTabChange}
     >
-      {/* ── Status pemuatan, pesan, dan lingkup kurasi ── */}
-      {loading && (
-        <div className="p-4 rounded-2xl bg-ink-100 border border-ink-150 text-xs font-semibold text-ink-600">
-          Memuat data kurasi dari database…
-        </div>
-      )}
-
-      {error && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {toast && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 flex items-center justify-between gap-3">
-          <span>{toast}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="shrink-0 text-emerald-700 hover:underline cursor-pointer"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
-
-      {(activeTab === "dashboard" || activeTab === "antrean") && (
-        <DeleteRequests
-          items={historyRaw.filter((p) => p.deleteRequestedAt)}
-          onLihat={(id) => setDetailProject(historyRaw.find((p) => p.id === id) ?? null)}
-          onSelesai={(pesan) => {
-            setToast(pesan)
-            muat()
-          }}
-        />
-      )}
-
-      {/* ──────────────── TAB 1: DASHBOARD GURU ──────────────── */}
       {activeTab === "dashboard" && (
-        <div className="space-y-8 animate-in fade-in duration-200">
-          {/* Header Banner */}
-          <div className="rounded-3xl bg-gradient-to-r from-primary-dark to-primary text-white p-7 sm:p-9 relative overflow-hidden shadow-xl shadow-primary/15">
-            <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+        <PageHeader title="Dashboard" description="Karya siswa yang perlu Anda periksa dan hasil kurasi sejauh ini." />
+      )}
+      {activeTab === "antrean" && (
+        <PageHeader title="Kurasi Karya" description="Semua karya siswa dalam lingkup kurasi Anda." />
+      )}
+      {activeTab === "karya-terverifikasi" && (
+        <PageHeader title="Karya Terverifikasi" description="Karya yang sudah disetujui dan tayang di galeri publik." />
+      )}
 
-            <div className="relative z-10 max-w-xl pr-28 sm:pr-40 md:pr-0">
-              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
-                Selamat Bertugas, <span className="capitalize">{session?.user?.username || session?.user?.name || "Bapak/Ibu Guru"}</span>!
-              </h1>
-              <p className="text-rose-100 text-xs sm:text-sm mt-2 leading-relaxed opacity-90">
-                Sebagai Guru Pembimbing, Anda memverifikasi kelayakan karya siswa, memberikan penilaian standar yang telah ada di sekolah, dan menyetujui penayangan karya di galeri utama Kandaga.
+      {halamanKarya && toast && (
+        <Notice tone="ok">
+          {toast}{" "}
+          <button type="button" onClick={() => setToast(null)} className={LINK}>Tutup</button>
+        </Notice>
+      )}
+      {halamanKarya && error && <Notice tone="error">{error}</Notice>}
+      {halamanKarya && loading && <Loading />}
+
+      {!loading && activeTab === "dashboard" && (
+        <>
+          <StatStrip
+            items={[
+              {
+                label: "Menunggu kurasi",
+                value: stats.menunggu,
+                onSelect: () => {
+                  setStatusFilter("pending")
+                  handleTabChange("antrean")
+                },
+              },
+              {
+                label: "Perlu revisi siswa",
+                value: stats.revisi,
+                onSelect: () => {
+                  setStatusFilter("revisi")
+                  handleTabChange("antrean")
+                },
+              },
+              {
+                label: "Disetujui",
+                value: stats.disetujui,
+                onSelect: () => handleTabChange("karya-terverifikasi"),
+              },
+              { label: "Siswa bimbingan", value: stats.siswaBimbingan },
+            ]}
+          />
+
+          <DeleteRequests
+            items={permintaanHapus}
+            onLihat={(id) => setDetailProject(riwayat.find((p) => p.id === id) ?? null)}
+            onSelesai={(pesan) => {
+              setToast(pesan)
+              muat()
+            }}
+          />
+
+          <section className="space-y-4">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className={H2}>Menunggu kurasi</h2>
+              <button type="button" onClick={() => handleTabChange("antrean")} className={LINK}>Semua karya</button>
+            </div>
+            {antrean.length === 0 ? (
+              <p className={`${CARD} px-5 py-8 text-sm text-ink-600`}>
+                Tidak ada karya yang menunggu. Pengajuan baru dari siswa akan muncul di sini.
               </p>
-            </div>
-
-            {/* Model Chibi Guru */}
-            <div className="absolute right-1 sm:right-6 md:right-8 lg:right-12 -top-2 sm:-top-3 md:-top-4 w-36 sm:w-48 md:w-56 lg:w-64 h-48 sm:h-60 md:h-68 lg:h-76 pointer-events-none select-none z-10">
-              <div className="relative w-full h-full">
-                <Image
-                  src="/images/guru.webp"
-                  alt="Ilustrasi Guru"
-                  fill
-                  sizes="(max-width: 640px) 144px, (max-width: 768px) 200px, 260px"
-                  priority
-                  className="object-contain object-top drop-shadow-[0_12px_24px_rgba(0,0,0,0.35)]"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Assessment Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <button
-              type="button"
-              onClick={() => handleTabChange("antrean")}
-              className="group p-5 rounded-2xl bg-white border border-ink-150 shadow-xs hover:border-primary/30 hover:shadow-md transition flex flex-col justify-between text-left cursor-pointer"
-            >
-              <div className="flex items-center justify-between">
-                <Clock className="w-5 h-5 text-primary" />
-                <ArrowUpRight className="w-4 h-4 text-ink-300 group-hover:text-primary transition" />
-              </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight block">
-                  {stats.menunggu}
-                </span>
-                <span className="text-xs font-bold text-ink-700 block mt-1">Antrean Verifikasi Pending</span>
-                <span className="text-[11px] text-ink-400 block mt-0.5">
-                  Menunggu kurasi dan review Anda
-                </span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("karya-terverifikasi")}
-              className="group p-5 rounded-2xl bg-white border border-ink-150 shadow-xs hover:border-primary/30 hover:shadow-md transition flex flex-col justify-between text-left cursor-pointer"
-            >
-              <div className="flex items-center justify-between">
-                <CheckCircle2 className="w-5 h-5 text-primary" />
-                <ArrowUpRight className="w-4 h-4 text-ink-300 group-hover:text-primary transition" />
-              </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight block">
-                  {Math.max(historyRaw.length, (stats.disetujui || 0) + (stats.revisi || 0))}
-                </span>
-                <span className="text-xs font-bold text-ink-700 block mt-1">Karya yang telah di verifikasi</span>
-                <span className="text-[11px] text-ink-400 block mt-0.5">
-                  Telah melalui kurasi pembimbing
-                </span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("karya-terverifikasi")}
-              className="group p-5 rounded-2xl bg-white border border-ink-150 shadow-xs hover:border-primary/30 hover:shadow-md transition flex flex-col justify-between text-left cursor-pointer"
-            >
-              <div className="flex items-center justify-between">
-                <CheckCircle className="w-5 h-5 text-primary" />
-                <ArrowUpRight className="w-4 h-4 text-ink-300 group-hover:text-primary transition" />
-              </div>
-              <div className="mt-4">
-                <span className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight block">
-                  {stats.disetujui}
-                </span>
-                <span className="text-xs font-bold text-ink-700 block mt-1">Disetujui Publikasi</span>
-                <span className="text-[11px] text-ink-400 block mt-0.5">
-                  Telah tayang di Galeri Utama Kandaga
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* Quick Preview Antrean */}
-          <div className="bg-white rounded-2xl p-6 border border-ink-150 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-heading text-lg font-bold text-ink">Perlu Verifikasi Segera</h2>
-                <p className="text-xs text-ink-600 max-w-[65ch]">Karya yang baru diajukan oleh siswa dan memerlukan validasi materi tugas akhir.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleTabChange("antrean")}
-                className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>Lihat Semua Antrean ({curationQueue.length})</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {curationQueue.length === 0 ? (
-              <EmptyState
-                title="Tidak Ada Antrean Verifikasi"
-                description="Semua karya siswa yang diajukan sudah diperiksa. Pengajuan baru yang membutuhkan validasi materi akan muncul di sini."
-                compact
-              />
             ) : (
-              <div className="space-y-3">
-                {curationQueue.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-2xl border border-ink-150 bg-ink-100/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-                          {item.major}
-                        </span>
-                        <span className="text-xs text-ink-300 font-mono">{item.classRoom}</span>
-                      </div>
-                      <h3 className="font-heading text-base font-bold text-ink">{item.title}</h3>
-                      <p className="text-xs text-ink-600 font-medium">Diajukan oleh: {item.studentName}</p>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleApprove(item.id)}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Setujui</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRevision(item.id)}
-                        className="px-4 py-2 bg-ink-150 hover:bg-ink-150 text-ink rounded-xl text-xs font-bold transition cursor-pointer"
-                      >
-                        Revisi
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <TabelKarya
+                items={antrean.slice(0, 5)}
+                aksi={(p) => <button type="button" onClick={() => setDetailProject(p)} className={LINK}>Tinjau</button>}
+              />
             )}
-          </div>
+          </section>
+        </>
+      )}
+
+      {!loading && activeTab === "antrean" && (
+        <div className="space-y-5">
+          <Tabs
+            label="Filter status karya"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: "Semua", count: semua.length },
+              { value: "pending", label: "Menunggu", count: jumlah("pending") },
+              { value: "approved", label: "Disetujui", count: jumlah("approved") },
+              { value: "revisi", label: "Perlu revisi", count: jumlah("revisi") },
+              { value: "rejected", label: "Ditolak", count: jumlah("rejected") },
+            ]}
+          />
+          <DaftarKarya
+            projects={statusFilter === "all" ? semua : semua.filter((p) => p.status === statusFilter)}
+            onLihat={setDetailProject}
+          />
         </div>
       )}
 
-      {/* ──────────────── TAB 2: KURASI KARYA & MODERASI GALERI ──────────────── */}
-      {(activeTab === "antrean" || activeTab === "kurasi") && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          {/* Header & Filter Controls Bar */}
-          <div className="p-5 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <h1 className="font-heading text-lg font-bold text-ink">
-                  Kurasi Karya &amp; Moderasi Galeri
-                </h1>
-                <p className="text-xs text-ink-600 mt-0.5">
-                  Daftar karya inovasi dan portofolio siswa Kandaga ({totalCuration} karya). Hover kartu untuk membuka halaman kurasi.
-                </p>
-              </div>
-
-              {/* Filtering & Search Controls */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-ink-300 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Cari karya / siswa..."
-                    value={curationSearch}
-                    onChange={(e) => {
-                      setCurationSearch(e.target.value)
-                      setCurationPage(1)
-                    }}
-                    className="pl-8 pr-8 py-1.5 rounded-xl border border-ink-150 text-xs bg-ink-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition"
-                  />
-                  {curationSearch && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCurationSearch("")
-                        setCurationPage(1)
-                      }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-300 hover:text-ink-600 cursor-pointer"
-                      aria-label="Bersihkan pencarian"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                <FilterDropdown
-                  size="sm"
-                  value={categoryFilter}
-                  onChange={(val) => {
-                    setCategoryFilter(val)
-                    setCurationPage(1)
-                  }}
-                  options={[
-                    { value: "all", label: "Semua Kategori" },
-                    { value: "RPL", label: "RPL (Rekayasa Perangkat Lunak)" },
-                    { value: "TKJ", label: "TKJ (Teknik Komputer Jaringan)" },
-                    { value: "KA", label: "Analis Kimia" },
-                  ]}
-                />
-              </div>
-            </div>
-
-            {/* Tab status — jumlahnya dihitung dinamis dari database */}
-            <div className="pt-4 border-t border-ink-150 flex flex-wrap items-center gap-2">
-              {STATUS_TABS.map((tab) => {
-                const active = statusFilter === tab.key
-                const n = countFor(tab.key)
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter(tab.key)
-                      setCurationPage(1)
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                      active
-                        ? "bg-primary text-white border-primary"
-                        : "bg-white text-ink-600 border-ink-150 hover:border-primary/40 hover:text-primary"
-                    }`}
-                  >
-                    {tab.label}
-                    <span className={`ml-1.5 ${active ? "text-white/80" : "text-ink-300"}`}>{n}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Projects Cards Grid */}
-          {loading ? (
-            <div className="p-12 text-center bg-white rounded-2xl border border-ink-150 shadow-xs">
-              <Loader2 className="w-6 h-6 animate-spin text-ink-300 mx-auto" />
-              <p className="text-xs text-ink-300 mt-2">Memuat karya dari database...</p>
-            </div>
-          ) : paginatedProjects.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-ink-150 shadow-xs">
-              <EmptyState
-                title={
-                  statusFilter === "pending"
-                    ? "Antrean Kurasi Bersih"
-                    : "Karya Tidak Ditemukan"
-                }
-                description={
-                  statusFilter === "pending"
-                    ? "Tidak ada karya yang menunggu kurasi saat ini."
-                    : "Tidak ada karya yang sesuai dengan filter atau kata kunci pencarian."
-                }
-                action={
-                  curationSearch || categoryFilter !== "all" || statusFilter !== "all"
-                    ? {
-                        label: "Reset Filter",
-                        onClick: resetFilters,
-                      }
-                    : undefined
-                }
-              />
-            </div>
-          ) : (
-            <div
-              key={`${statusFilter}-${categoryFilter}-${debouncedCurationQuery}-${curationPage}`}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-in fade-in-50 duration-300"
-            >
-              {paginatedProjects.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="relative group p-4 rounded-2xl bg-white border border-ink-150 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setDetailProject(proj)}
-                    className="absolute inset-0 bg-ink/75 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300 z-30 flex flex-col items-center justify-center p-4 text-center cursor-pointer border-none"
-                  >
-                    <div className="w-12 h-12 rounded-full bg-white/20 hover:bg-white text-white hover:text-ink flex items-center justify-center backdrop-blur-md shadow-xl transition-all duration-200 transform scale-90 group-hover:scale-100 mb-2">
-                      <Eye className="w-6 h-6" />
-                    </div>
-                    <span className="text-white text-xs font-semibold tracking-wide drop-shadow-sm">
-                      Lihat Detail &amp; Kurasi Karya
-                    </span>
-                  </button>
-
-                  <div>
-                    <div className="relative h-44 rounded-xl overflow-hidden bg-ink-100 mb-3">
-                      <Image
-                        src={proj.coverImage || "/images/preview-rpl.jpg"}
-                        alt={proj.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <span className="absolute top-2.5 right-2.5 z-10 bg-ink/70 backdrop-blur-md text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-white/10">
-                        {proj.category}
-                      </span>
-                      <span
-                        className={`absolute bottom-2.5 left-2.5 z-10 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border ${
-                          STATUS_STYLE[proj.status] ?? "bg-white text-ink border-ink-150"
-                        }`}
-                      >
-                        {STATUS_LABEL[proj.status] ?? proj.status}
-                      </span>
-                    </div>
-
-                    <h2 className="font-bold text-sm text-ink group-hover:text-primary transition-colors leading-snug line-clamp-2">
-                      {proj.title}
-                    </h2>
-                    <p className="text-xs text-ink-600 mt-1.5 line-clamp-2 leading-relaxed font-sans">
-                      {proj.summary}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 mt-3 border-t border-ink-150 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-[9px] flex items-center justify-center shrink-0">
-                        {proj.studentName.slice(0, 1)}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="font-semibold text-ink text-xs block leading-tight line-clamp-1">
-                          {proj.studentName}
-                        </span>
-                        <span className="text-[10px] text-ink-300 block">
-                          {proj.studentClass} • {proj.advisorName}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-ink-600 font-medium text-[11px] shrink-0 font-mono">
-                      {proj.score !== null ? `Nilai ${proj.score}` : "Belum dinilai"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Pagination Bar */}
-          {totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-white rounded-2xl border border-ink-150 shadow-xs text-xs text-ink-600">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={curationPage <= 1}
-                  onClick={() => setCurationPage((p) => Math.max(1, p - 1))}
-                  className="w-8 h-8 rounded-xl border border-ink-150 bg-white flex items-center justify-center text-ink-600 hover:bg-ink-100 hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
-                  title="Halaman sebelumnya"
-                  aria-label="Halaman sebelumnya"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: totalPages }).map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setCurationPage(idx + 1)}
-                      className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        curationPage === idx + 1
-                          ? "bg-primary text-white shadow-xs"
-                          : "bg-ink-100 text-ink-600 hover:bg-ink-150 border border-ink-150"
-                      }`}
-                    >
-                      {idx + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  disabled={curationPage >= totalPages}
-                  onClick={() => setCurationPage((p) => Math.min(totalPages, p + 1))}
-                  className="w-8 h-8 rounded-xl border border-ink-150 bg-white flex items-center justify-center text-ink-600 hover:bg-ink-100 hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
-                  title="Halaman berikutnya"
-                  aria-label="Halaman berikutnya"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span>Menampilkan karya</span>
-                <span className="font-bold text-ink">
-                  {startItem}–{endItem}
-                </span>
-                <span>dari</span>
-                <span className="font-bold text-ink">{totalCuration}</span>
-              </div>
-            </div>
-          )}
+      {!loading && activeTab === "karya-terverifikasi" && (
+        <div className="space-y-5">
+          <DaftarKarya projects={semua.filter((p) => p.status === "approved")} bisaUrut onLihat={setDetailProject} />
         </div>
       )}
 
-      {/* ──────────────── TAB 3: KARYA TERVERIFIKASI ──────────────── */}
-      {(activeTab === "karya-terverifikasi" || activeTab === "siswa-bimbingan") && (
-        <div className="space-y-6 animate-in fade-in duration-200">
-          {/* Header & Filter Controls Bar */}
-          <div className="p-5 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <h1 className="font-heading text-lg font-bold text-ink">
-                  Karya Siswa Terverifikasi
-                </h1>
-                <p className="text-xs text-ink-600 mt-0.5">
-                  Daftar karya inovasi dan portofolio siswa Kandaga ({totalVerified} karya). Hover kartu untuk membuka halaman kurasi.
-                </p>
-              </div>
+      {activeTab === "profil" && <TeacherProfileView />}
+      {activeTab === "pengaturan" && <AccountSettings />}
 
-              {/* Filtering & Search Controls */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-ink-300 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Cari karya / siswa..."
-                    value={verifiedSearch}
-                    onChange={(e) => {
-                      setVerifiedSearch(e.target.value)
-                      setVerifiedPage(1)
-                    }}
-                    className="pl-8 pr-8 py-1.5 rounded-xl border border-ink-150 text-xs bg-ink-100/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition"
-                  />
-                  {verifiedSearch && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVerifiedSearch("")
-                        setVerifiedPage(1)
-                      }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-300 hover:text-ink-600 cursor-pointer"
-                      aria-label="Bersihkan pencarian"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                <FilterDropdown
-                  size="sm"
-                  value={verifiedCategory}
-                  onChange={(val) => {
-                    setVerifiedCategory(val)
-                    setVerifiedPage(1)
-                  }}
-                  options={[
-                    { value: "all", label: "Semua Kategori" },
-                    { value: "RPL", label: "RPL (Rekayasa Perangkat Lunak)" },
-                    { value: "TKJ", label: "TKJ (Teknik Komputer Jaringan)" },
-                    { value: "KA", label: "Analis Kimia" },
-                  ]}
-                />
-
-                <FilterDropdown
-                  size="sm"
-                  label="Urutan"
-                  icon={null}
-                  value={verifiedSort}
-                  onChange={(val) => {
-                    setVerifiedSort(val as "newest" | "score-desc" | "score-asc")
-                    setVerifiedPage(1)
-                  }}
-                  options={[
-                    { value: "newest", label: "Terbaru" },
-                    { value: "score-desc", label: "Nilai Tertinggi" },
-                    { value: "score-asc", label: "Nilai Terendah" },
-                  ]}
-                />
-
-                {(verifiedSearch || verifiedCategory !== "all" || verifiedSort !== "newest") && (
-                  <button
-                    type="button"
-                    onClick={resetVerifiedFilters}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Projects Cards Grid */}
-          {loading ? (
-            <div className="p-12 text-center bg-white rounded-2xl border border-ink-150 shadow-xs">
-              <Loader2 className="w-6 h-6 animate-spin text-ink-300 mx-auto" />
-              <p className="text-xs text-ink-300 mt-2">Memuat karya dari database...</p>
-            </div>
-          ) : paginatedVerifiedProjects.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-ink-150 shadow-xs">
-              <EmptyState
-                title={
-                  verifiedSearch || verifiedCategory !== "all"
-                    ? "Karya Tidak Ditemukan"
-                    : "Belum Ada Karya Terverifikasi"
-                }
-                description={
-                  verifiedSearch || verifiedCategory !== "all"
-                    ? "Tidak ada karya yang sesuai dengan filter atau kata kunci pencarian."
-                    : "Belum ada karya siswa yang telah disetujui atau diverifikasi."
-                }
-                action={
-                  verifiedSearch || verifiedCategory !== "all"
-                    ? {
-                        label: "Reset Filter",
-                        onClick: resetVerifiedFilters,
-                      }
-                    : undefined
-                }
-              />
-            </div>
-          ) : (
-            <div
-              key={`${verifiedCategory}-${debouncedVerifiedQuery}-${verifiedSort}-${verifiedPage}`}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-in fade-in-50 duration-300"
-            >
-              {paginatedVerifiedProjects.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="relative group p-4 rounded-2xl bg-white border border-ink-150 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setDetailProject(proj)}
-                    className="absolute inset-0 bg-ink/75 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300 z-30 flex flex-col items-center justify-center p-4 text-center cursor-pointer border-none"
-                  >
-                    <div className="w-12 h-12 rounded-full bg-white/20 hover:bg-white text-white hover:text-ink flex items-center justify-center backdrop-blur-md shadow-xl transition-all duration-200 transform scale-90 group-hover:scale-100 mb-2">
-                      <Eye className="w-6 h-6" />
-                    </div>
-                    <span className="text-white text-xs font-semibold tracking-wide drop-shadow-sm">
-                      Lihat Detail &amp; Kurasi Karya
-                    </span>
-                  </button>
-
-                  <div>
-                    <div className="relative h-44 rounded-xl overflow-hidden bg-ink-100 mb-3">
-                      <Image
-                        src={proj.coverImage || "/images/preview-rpl.jpg"}
-                        alt={proj.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <span className="absolute top-2.5 right-2.5 z-10 bg-ink/70 backdrop-blur-md text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-white/10">
-                        {proj.category}
-                      </span>
-                      <span
-                        className={`absolute bottom-2.5 left-2.5 z-10 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border ${
-                          STATUS_STYLE[proj.status] ?? "bg-white text-ink border-ink-150"
-                        }`}
-                      >
-                        {STATUS_LABEL[proj.status] ?? proj.status}
-                      </span>
-                    </div>
-
-                    <h2 className="font-bold text-sm text-ink group-hover:text-primary transition-colors leading-snug line-clamp-2">
-                      {proj.title}
-                    </h2>
-                    <p className="text-xs text-ink-600 mt-1.5 line-clamp-2 leading-relaxed font-sans">
-                      {proj.summary}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 mt-3 border-t border-ink-150 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-[9px] flex items-center justify-center shrink-0">
-                        {proj.studentName.slice(0, 1)}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="font-semibold text-ink text-xs block leading-tight line-clamp-1">
-                          {proj.studentName}
-                        </span>
-                        <span className="text-[10px] text-ink-300 block">
-                          {proj.studentClass} • {proj.advisorName}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-ink-600 font-medium text-[11px] shrink-0 font-mono">
-                      {proj.score !== null ? `Nilai ${proj.score}` : "Belum dinilai"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Pagination Bar */}
-          {totalVerifiedPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-white rounded-2xl border border-ink-150 shadow-xs text-xs text-ink-600">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={verifiedPage <= 1}
-                  onClick={() => setVerifiedPage((p) => Math.max(1, p - 1))}
-                  className="w-8 h-8 rounded-xl border border-ink-150 bg-white flex items-center justify-center text-ink-600 hover:bg-ink-100 hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
-                  title="Halaman sebelumnya"
-                  aria-label="Halaman sebelumnya"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: totalVerifiedPages }).map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setVerifiedPage(idx + 1)}
-                      className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        verifiedPage === idx + 1
-                          ? "bg-primary text-white shadow-xs"
-                          : "bg-ink-100 text-ink-600 hover:bg-ink-150 border border-ink-150"
-                      }`}
-                    >
-                      {idx + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  disabled={verifiedPage >= totalVerifiedPages}
-                  onClick={() => setVerifiedPage((p) => Math.min(totalVerifiedPages, p + 1))}
-                  className="w-8 h-8 rounded-xl border border-ink-150 bg-white flex items-center justify-center text-ink-600 hover:bg-ink-100 hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
-                  title="Halaman berikutnya"
-                  aria-label="Halaman berikutnya"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span>Menampilkan karya</span>
-                <span className="font-bold text-ink">
-                  {verifiedStartItem}–{verifiedEndItem}
-                </span>
-                <span>dari</span>
-                <span className="font-bold text-ink">{totalVerified}</span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ──────────────── MODAL DETAIL & KURASI KARYA ──────────────── */}
+      {/* ── Detail karya ── */}
       {detailProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white rounded-3xl border border-ink-150 shadow-2xl overflow-hidden my-8 animate-in fade-in-50 zoom-in-95 duration-200">
-            {/* Header */}
-            <div className="p-6 border-b border-ink-150 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                  <FolderGit2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="font-heading text-lg font-bold text-ink">
-                    Detail &amp; Kurasi Karya
-                  </h2>
-                  <p className="text-xs text-ink-600 mt-0.5">
-                    {detailProject.studentName} ({detailProject.studentClass}) &bull; {detailProject.majorLabel}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailProject(null)}
-                aria-label="Tutup detail karya"
-                className="p-2 rounded-xl text-ink-400 hover:text-ink hover:bg-ink-100 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
+        <Modal
+          title={detailProject.title}
+          onClose={() => setDetailProject(null)}
+          footer={
+            <>
+              <button type="button" onClick={() => setDetailProject(null)} className={`${BTN_SECONDARY} mr-auto`}>
+                Tutup
               </button>
-            </div>
-
-            {/* Content Body */}
-            <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-              {/* Cover Image & Badges */}
-              <div className="relative h-60 w-full rounded-2xl overflow-hidden bg-ink-100 border border-ink-150">
-                <Image
-                  src={detailProject.coverImage || "/images/preview-rpl.jpg"}
-                  alt={detailProject.title}
-                  fill
-                  className="object-cover"
-                />
-                <span className="absolute top-3 right-3 z-10 bg-ink/70 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider border border-white/10">
-                  {detailProject.category}
-                </span>
-                <span
-                  className={`absolute bottom-3 left-3 z-10 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider border ${
-                    STATUS_STYLE[detailProject.status] ?? "bg-white text-ink border-ink-150"
-                  }`}
-                >
-                  {STATUS_LABEL[detailProject.status] ?? detailProject.status}
-                </span>
-              </div>
-
-              <ExtraImages images={detailProject.extraImages} title={detailProject.title} />
-
-              {/* Title & Metadata */}
-              <div>
-                <div className="flex items-center gap-2 text-xs text-ink-400 mb-1">
-                  <span>Diajukan: {tanggal(detailProject.submittedAt)}</span>
-                  {detailProject.publishedAt && (
-                    <>
-                      <span>&bull;</span>
-                      <span className="text-emerald-600 font-medium">Tayang: {tanggal(detailProject.publishedAt)}</span>
-                    </>
-                  )}
-                  {detailProject.score !== null && (
-                    <>
-                      <span>&bull;</span>
-                      <span className="font-bold text-primary font-mono">Nilai: {detailProject.score}/100</span>
-                    </>
-                  )}
-                </div>
-                <h3 className="font-heading text-xl font-bold text-ink leading-snug">
-                  {detailProject.title}
-                </h3>
-                {detailProject.tagline && (
-                  <p className="text-sm text-ink-600 mt-1">{detailProject.tagline}</p>
-                )}
-              </div>
-
-              {/* Student and Advisor Card */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-ink-100/60 border border-ink-150">
-                  <p className="text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Siswa Pengaju</p>
-                  <p className="font-bold text-ink text-sm">{detailProject.studentName}</p>
-                  <p className="text-ink-600 text-xs mt-0.5">{detailProject.studentClass}</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-ink-100/60 border border-ink-150">
-                  <p className="text-[10px] font-bold text-ink-400 uppercase tracking-wider mb-1">Guru Pembimbing</p>
-                  <p className="font-bold text-ink text-sm">{detailProject.advisorName || "—"}</p>
-                  <p className="text-ink-600 text-xs mt-0.5">Jurusan {detailProject.majorLabel}</p>
-                </div>
-              </div>
-
-              {/* Summary / Description */}
-              <div>
-                <h4 className="text-xs font-bold text-ink-700 uppercase tracking-wider mb-2">
-                  Deskripsi &amp; Abstrak Karya
-                </h4>
-                <p className="text-xs sm:text-sm text-ink-600 leading-relaxed whitespace-pre-line bg-ink-100/30 p-4 rounded-2xl border border-ink-150">
-                  {detailProject.summary}
-                </p>
-              </div>
-
-              {detailProject.bludNotes && (
-                <div>
-                  <h4 className="text-xs font-bold text-ink-700 uppercase tracking-wider mb-2">
-                    Catatan Kesiapan Produksi (BLUD)
-                  </h4>
-                  <p className="text-xs sm:text-sm text-ink-600">{detailProject.bludNotes}</p>
-                </div>
-              )}
-
-              {/* Tech Stack */}
-              {detailProject.techStack && detailProject.techStack.length > 0 && (
-                <div>
-                  <h4 className="text-xs font-bold text-ink-700 uppercase tracking-wider mb-2">
-                    Teknologi / Peralatan
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    {detailProject.techStack.map((tech, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3 py-1 rounded-lg bg-ink-100 text-ink-700 text-xs font-mono font-medium border border-ink-150"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Existing Badges */}
-              {detailProject.badges && detailProject.badges.length > 0 && (
-                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Medal className="w-5 h-5 text-amber-600 shrink-0" />
-                    <div>
-                      <span className="font-bold text-amber-900">
-                        {detailProject.badges[0].name}
-                      </span>
-                      <p className="text-[11px] text-amber-700">
-                        Diberikan pada {tanggal(detailProject.badges[0].awardedAt)}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBadgeTarget(detailProject)
-                      setBadgeError(null)
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs transition cursor-pointer"
-                  >
-                    Ubah Badge
-                  </button>
-                </div>
-              )}
-
-              {/* Existing Notes */}
-              {detailProject.reviewNotes && (
-                <div className="p-4 rounded-2xl bg-ink-100/50 border border-ink-150 text-xs">
-                  <p className="font-bold text-ink-700 mb-1">Catatan Kurasi Terakhir:</p>
-                  <p className="text-ink-600 italic">&ldquo;{detailProject.reviewNotes}&rdquo;</p>
-                </div>
-              )}
-            </div>
-
-            {/* Actions Footer */}
-            <div className="p-5 border-t border-ink-150 bg-ink-100/30 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setBadgeTarget(detailProject)
-                  setBadgeError(null)
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition cursor-pointer"
-              >
-                <Medal className="w-4 h-4" />
-                <span>{detailProject.badges?.length ? "Kelola Badge" : "Beri Badge"}</span>
+              <button type="button" onClick={() => bukaReview(detailProject, "reject")} className={BTN_DANGER}>
+                Tolak
               </button>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => bukaReview(detailProject, "revisi")}
-                  className="px-4 py-2 border border-ink-150 text-ink-700 hover:bg-ink-100 rounded-xl text-xs font-bold transition cursor-pointer"
-                >
-                  Minta Revisi
-                </button>
-                <button
-                  type="button"
-                  onClick={() => bukaReview(detailProject, "reject")}
-                  className="px-4 py-2 border border-rose-200 text-rose-700 hover:bg-rose-50 rounded-xl text-xs font-bold transition cursor-pointer"
-                >
-                  Tolak Karya
-                </button>
-                <button
-                  type="button"
-                  onClick={() => bukaReview(detailProject, "approve")}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Setujui &amp; Publikasikan</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* ──────────────── DIALOG BADGE ──────────────── */}
-      {badgeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-white rounded-2xl border border-ink-150 shadow-2xl p-6 space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="font-heading text-base font-bold text-ink flex items-center gap-2">
-                  <Medal className="w-4 h-4 text-amber-600" />
-                  Apresiasi Badge Karya
-                </h2>
-                <p className="text-xs text-ink-600 mt-0.5 line-clamp-2">{badgeTarget.title}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBadgeTarget(null)}
-                aria-label="Tutup dialog badge"
-                className="p-1.5 rounded-lg hover:bg-ink-100 cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4 text-ink-600" />
+              <button type="button" onClick={() => bukaReview(detailProject, "revisi")} className={BTN_SECONDARY}>
+                Minta Revisi
               </button>
-            </div>
-
-            <p className="text-xs text-ink-600 leading-relaxed">
-              Pilih tingkat apresiasi untuk karya ini. Badge bersifat opsional dan
-              <strong> tidak</strong> mengubah status tayang karya.
-            </p>
-
-            {/* Badge tier buttons */}
-            <div className="space-y-2">
-              {([
-                { tier: "gold",   label: "Karya Unggulan", desc: "Karya terbaik jurusan, di atas rata-rata",    color: "border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800" },
-                { tier: "silver", label: "Karya Terpilih", desc: "Karya berkualitas dan layak disorot",          color: "border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700" },
-                { tier: "bronze", label: "Karya Baik",     desc: "Karya memenuhi standar dengan baik",          color: "border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-700" },
-              ] as const).map(({ tier, label, desc, color }) => {
-                const isActive = badgeTarget.badges?.[0]?.tier === tier
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    disabled={badgeSubmitting}
-                    onClick={() => kirimBadge(tier)}
-                    className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition cursor-pointer disabled:opacity-50 ${color} ${isActive ? "ring-2 ring-offset-1 ring-amber-400" : ""}`}
-                  >
-                    <div>
-                      <p className="text-xs font-bold">{label} {isActive && <span className="ml-1 text-[10px] font-semibold opacity-70">(aktif)</span>}</p>
-                      <p className="text-[10px] opacity-70 mt-0.5">{desc}</p>
-                    </div>
-                    <Medal className="w-4 h-4 shrink-0" />
-                  </button>
-                )
-              })}
-            </div>
-
-            {/* Remove badge */}
-            {badgeTarget.badges?.length > 0 && (
-              <button
-                type="button"
-                disabled={badgeSubmitting}
-                onClick={() => kirimBadge(null)}
-                className="w-full px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
-              >
-                Cabut Badge
+              <button type="button" onClick={() => bukaReview(detailProject, "approve")} className={BTN_PRIMARY}>
+                Setujui
               </button>
-            )}
-
-            {badgeError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
-                {badgeError}
-              </div>
-            )}
-
-            {badgeSubmitting && (
-              <div className="flex items-center justify-center gap-2 text-xs text-ink-600">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Memproses…
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ──────────────── DIALOG KURASI ──────────────── */}
-      {review && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-white rounded-2xl border border-ink-150 shadow-2xl p-6 space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="font-heading text-lg font-bold text-ink">
-                  {review.action === "approve"
-                    ? "Setujui & Publikasikan Karya"
-                    : review.action === "reject"
-                    ? "Tolak Karya Secara Permanen"
-                    : "Minta Revisi Karya"}
-                </h2>
-                <p className="text-xs text-ink-600 mt-1 max-w-[65ch]">{review.item.title}</p>
-                {review.action === "reject" && (
-                  <p className="text-xs text-rose-600 mt-1 font-semibold">
-                    ⚠ Penolakan bersifat final. Karya tidak bisa dikembalikan ke antrean oleh guru.
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setReview(null)}
-                aria-label="Tutup dialog"
-                className="p-1.5 rounded-lg hover:bg-ink-100 cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4 text-ink-600" />
-              </button>
-            </div>
-
-            {review.action === "approve" && (
-              <div className="space-y-1.5">
-                <label htmlFor="nilai-kurasi" className="text-xs font-bold text-ink-700">
-                  Nilai kurasi (opsional, 0-100)
-                </label>
-                <input
-                  id="nilai-kurasi"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={score}
-                  onChange={(e) => setScore(e.target.value)}
-                  placeholder="mis. 92"
-                  className="w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <label htmlFor="catatan-kurasi" className="text-xs font-bold text-ink-700">
-                Catatan {review.action === "revisi" || review.action === "reject" ? "(wajib, min. 10 karakter)" : "(opsional)"}
-              </label>
-              <textarea
-                id="catatan-kurasi"
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={
-                  review.action === "revisi"
-                    ? "Jelaskan bagian yang perlu diperbaiki…"
-                    : review.action === "reject"
-                    ? "Jelaskan alasan penolakan karya ini…"
-                    : "Catatan penilaian untuk siswa…"
-                }
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
-                  review.action === "reject"
-                    ? "border-rose-200 focus:ring-rose-500/30"
-                    : "border-ink-150 focus:ring-emerald-500/30"
-                }`}
+            </>
+          }
+        >
+          {detailProject.coverImage && (
+            <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-ink-150 bg-ink-100">
+              <Image
+                src={detailProject.coverImage}
+                alt={`Sampul ${detailProject.title}`}
+                fill
+                sizes="(max-width: 640px) 100vw, 530px"
+                className="object-cover"
               />
-              {(review.action === "revisi" || review.action === "reject") && (
-                <p className="text-[11px] text-ink-600">
-                  Siswa akan menerima notifikasi berisi catatan ini.
-                </p>
-              )}
             </div>
+          )}
+          <ExtraImages images={detailProject.extraImages} title={detailProject.title} />
 
-            {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
-                {formError}
-              </div>
-            )}
+          <StatusKarya status={detailProject.status} />
+          <DataList
+            items={[
+              ["Siswa", `${detailProject.studentName}, ${detailProject.studentClass}`],
+              ["Jurusan", detailProject.majorLabel],
+              ["Pembimbing", detailProject.advisorName],
+              ["Nilai", detailProject.score],
+              ["Diajukan", tanggalKarya(detailProject.submittedAt)],
+              ["Tayang", tanggalKarya(detailProject.publishedAt)],
+            ]}
+          />
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setReview(null)}
-                className="px-4 py-2 rounded-xl border border-ink-150 text-xs font-bold text-ink-700 hover:bg-ink-100 cursor-pointer"
-              >
-                Batal
-              </button>
+          <div>
+            <h3 className={H2}>Deskripsi</h3>
+            {detailProject.tagline && <p className="mt-2 text-sm font-medium text-ink">{detailProject.tagline}</p>}
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-700">{detailProject.summary}</p>
+          </div>
+
+          {detailProject.techStack.length > 0 && (
+            <div>
+              <h3 className={H2}>Alat dan teknologi</h3>
+              <p className="mt-2 text-sm text-ink-700">{detailProject.techStack.join(", ")}</p>
+            </div>
+          )}
+
+          {detailProject.bludNotes && (
+            <div>
+              <h3 className={H2}>Kesiapan produksi (BLUD)</h3>
+              <p className="mt-2 text-sm text-ink-700">{detailProject.bludNotes}</p>
+            </div>
+          )}
+
+          {detailProject.reviewNotes && <Quote label="Catatan kurasi terakhir">{detailProject.reviewNotes}</Quote>}
+
+          <div className="flex items-center justify-between gap-4 border-t border-ink-150 pt-4">
+            <p className="text-sm text-ink-700">
+              {detailProject.badges[0]
+                ? `Badge ${detailProject.badges[0].name}, diberikan ${tanggalKarya(detailProject.badges[0].awardedAt)}`
+                : "Belum ada badge."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setBadgeTarget(detailProject)
+                setBadgeError(null)
+              }}
+              className={LINK}
+            >
+              {detailProject.badges[0] ? "Ubah Badge" : "Beri Badge"}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* ── Dialog badge ── */}
+      {badgeTarget && (
+        <Modal
+          title="Badge karya"
+          onClose={() => setBadgeTarget(null)}
+          footer={
+            <>
+              {badgeTarget.badges.length > 0 && (
+                <button
+                  type="button"
+                  disabled={badgeSubmitting}
+                  onClick={() => kirimBadge(null)}
+                  className={`${BTN_DANGER} mr-auto`}
+                >
+                  Cabut Badge
+                </button>
+              )}
+              <button type="button" onClick={() => setBadgeTarget(null)} className={BTN_SECONDARY}>Tutup</button>
+            </>
+          }
+        >
+          <p className="text-sm text-ink-600">
+            Badge bersifat opsional dan tidak mengubah status tayang {badgeTarget.title}.
+          </p>
+          {badgeError && <Notice tone="error">{badgeError}</Notice>}
+          <ul className="divide-y divide-ink-150 border-y border-ink-150">
+            {BADGE_TIER.map((b) => {
+              const aktif = badgeTarget.badges[0]?.tier === b.tier
+              return (
+                <li key={b.tier} className="flex items-center justify-between gap-4 py-3.5">
+                  <div>
+                    <p className="text-sm font-medium text-ink">{b.label}</p>
+                    <p className="text-sm text-ink-600">{b.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={badgeSubmitting || aktif}
+                    onClick={() => kirimBadge(b.tier)}
+                    className={BTN_SECONDARY}
+                  >
+                    {aktif ? "Terpasang" : "Pilih"}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </Modal>
+      )}
+
+      {/* ── Dialog kurasi ── */}
+      {review && (
+        <Modal
+          title={DIALOG_KURASI[review.action].judul}
+          onClose={() => setReview(null)}
+          footer={
+            <>
+              <button type="button" onClick={() => setReview(null)} className={BTN_SECONDARY}>Batal</button>
               <button
                 type="button"
                 onClick={kirimReview}
                 disabled={submitting}
-                className={`px-5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60 ${
-                  review.action === "approve"
-                    ? "bg-emerald-600 hover:bg-emerald-700"
-                    : review.action === "reject"
-                    ? "bg-rose-600 hover:bg-rose-700"
-                    : "bg-amber-600 hover:bg-amber-700"
-                }`}
+                className={review.action === "reject" ? BTN_DANGER : BTN_PRIMARY}
               >
-                {submitting
-                  ? "Menyimpan…"
-                  : review.action === "approve"
-                    ? "Setujui & Publikasikan"
-                    : review.action === "reject"
-                    ? "Tolak Permanen"
-                    : "Kirim Catatan Revisi"}
+                {submitting ? "Menyimpan…" : DIALOG_KURASI[review.action].tombol}
               </button>
+            </>
+          }
+        >
+          <p className="text-sm text-ink-700">{review.item.title}, {review.item.studentName}</p>
+          {review.action === "reject" && (
+            <Notice tone="info">Penolakan bersifat final. Karya tidak kembali ke antrean.</Notice>
+          )}
+          {review.action === "approve" && (
+            <div>
+              <label htmlFor="nilai-kurasi" className={LABEL}>Nilai, 0 sampai 100 (opsional)</label>
+              <input
+                id="nilai-kurasi"
+                type="number"
+                min={0}
+                max={100}
+                value={score}
+                onChange={(e) => setScore(e.target.value)}
+                className={INPUT}
+              />
             </div>
+          )}
+          <div>
+            <label htmlFor="catatan-kurasi" className={LABEL}>
+              Catatan untuk siswa {review.action === "approve" ? "(opsional)" : "(wajib, minimal 10 karakter)"}
+            </label>
+            <textarea
+              id="catatan-kurasi"
+              rows={4}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className={INPUT}
+            />
           </div>
-        </div>
+          {formError && <Notice tone="error">{formError}</Notice>}
+        </Modal>
       )}
-      {/* ──────────────── TAB 5: PROFIL GURU ──────────────── */}
-      {activeTab === "profil" && <TeacherProfileView />}
-
-      {/* ──────────────── TAB 6: PENGATURAN AKUN ──────────────── */}
-      {activeTab === "pengaturan" && <AccountSettings />}
     </DashboardLayout>
   )
 }

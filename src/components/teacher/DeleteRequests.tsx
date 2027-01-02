@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, H2, INPUT, LABEL, Notice } from "@/components/dashboard/kit"
 
 type Permintaan = {
   id: string
@@ -56,25 +57,20 @@ export default function DeleteRequests({
   }
 
   return (
-    <section
-      aria-labelledby="judul-permintaan-hapus"
-      className="p-5 rounded-2xl bg-white border border-amber-200 shadow-xs space-y-3"
-    >
+    <section aria-labelledby="judul-permintaan-hapus" className="space-y-4">
       <div>
-        <h2 id="judul-permintaan-hapus" className="font-heading text-sm font-bold text-ink">
-          Permintaan Hapus Karya ({items.length})
-        </h2>
-        <p className="text-xs text-ink-600 mt-0.5">Karya tetap tayang di galeri sampai Anda menyetujui.</p>
+        <h2 id="judul-permintaan-hapus" className={H2}>Permintaan hapus karya ({items.length})</h2>
+        <p className="mt-1 text-sm text-ink-600">Karya tetap tayang di galeri sampai Anda menyetujui.</p>
       </div>
 
-      <ul className="divide-y divide-ink-150">
+      <ul className={`${CARD} divide-y divide-ink-150`}>
         {items.map((p) => (
-          <li key={p.id} className="py-3 space-y-3">
+          <li key={p.id} className="space-y-4 px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-ink">{p.title}</p>
-                <p className="text-xs text-ink-600">
-                  {p.studentName} ({p.studentClass})
+              <div className="min-w-0 text-sm">
+                <p className="font-medium text-ink">{p.title}</p>
+                <p className="text-ink-600">
+                  {p.studentName}, {p.studentClass}
                   {p.deleteRequestedAt &&
                     `, diminta ${new Date(p.deleteRequestedAt).toLocaleDateString("id-ID", {
                       day: "numeric",
@@ -85,41 +81,23 @@ export default function DeleteRequests({
               </div>
               {aksi?.id !== p.id && (
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onLihat(p.id)}
-                    className="px-4 py-2 rounded-xl border border-ink-150 text-ink-700 hover:bg-ink-100 text-xs font-bold transition cursor-pointer"
-                  >
-                    Lihat Karya
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => pilih(p.id, "tolak-hapus")}
-                    className="px-4 py-2 rounded-xl border border-ink-150 text-ink-700 hover:bg-ink-100 text-xs font-bold transition cursor-pointer"
-                  >
-                    Tolak
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => pilih(p.id, "hapus")}
-                    className="px-4 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold transition cursor-pointer"
-                  >
-                    Setujui Hapus
-                  </button>
+                  <button type="button" onClick={() => onLihat(p.id)} className={BTN_SECONDARY}>Lihat Karya</button>
+                  <button type="button" onClick={() => pilih(p.id, "tolak-hapus")} className={BTN_SECONDARY}>Tolak</button>
+                  <button type="button" onClick={() => pilih(p.id, "hapus")} className={BTN_DANGER}>Setujui Hapus</button>
                 </div>
               )}
             </div>
 
             {aksi?.id === p.id && (
-              <form onSubmit={kirim} className="space-y-2">
+              <form onSubmit={kirim} className="space-y-3">
                 {aksi.jenis === "hapus" ? (
                   <p className="text-sm text-ink-700">
                     Karya ini akan hilang dari galeri dan daftar siswa. Lanjutkan?
                   </p>
                 ) : (
-                  <>
-                    <label htmlFor={`alasan-${p.id}`} className="block text-xs font-bold text-ink">
-                      Alasan penolakan (min. 10 karakter, dikirim ke siswa)
+                  <div>
+                    <label htmlFor={`alasan-${p.id}`} className={LABEL}>
+                      Alasan penolakan (minimal 10 karakter, dikirim ke siswa)
                     </label>
                     <textarea
                       id={`alasan-${p.id}`}
@@ -128,31 +106,16 @@ export default function DeleteRequests({
                       required
                       minLength={10}
                       rows={2}
-                      className="w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      className={INPUT}
                     />
-                  </>
+                  </div>
                 )}
-                {error && (
-                  <p role="alert" className="text-xs text-rose-700">
-                    {error}
-                  </p>
-                )}
+                {error && <Notice tone="error">{error}</Notice>}
                 <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={mengirim}
-                    className={`px-4 py-2 rounded-xl text-white text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
-                      aksi.jenis === "hapus" ? "bg-rose-600 hover:bg-rose-700" : "bg-primary hover:bg-primary-dark"
-                    }`}
-                  >
-                    {mengirim ? "Menyimpan..." : aksi.jenis === "hapus" ? "Ya, Hapus Karya" : "Kirim Penolakan"}
+                  <button type="submit" disabled={mengirim} className={aksi.jenis === "hapus" ? BTN_DANGER : BTN_PRIMARY}>
+                    {mengirim ? "Menyimpan…" : aksi.jenis === "hapus" ? "Ya, Hapus Karya" : "Kirim Penolakan"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setAksi(null)}
-                    disabled={mengirim}
-                    className="px-4 py-2 rounded-xl border border-ink-150 text-ink-700 hover:bg-ink-100 text-xs font-bold transition cursor-pointer"
-                  >
+                  <button type="button" onClick={() => setAksi(null)} disabled={mengirim} className={BTN_SECONDARY}>
                     Batal
                   </button>
                 </div>

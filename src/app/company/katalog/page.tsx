@@ -4,166 +4,31 @@
  * /company/katalog — Jelajahi katalog karya siswa.
  *
  * Heading outline (design-rules §3):
- *   h1: "Jelajahi Katalog Karya"
+ *   h1: "Katalog Karya"
  *     h2: judul tiap kartu karya (h2 karena di bawah h1 halaman)
- *
- * Design-rules yang diterapkan:
- * - font-heading pada h1 dan h2 kartu (§1)
- * - text-sm minimum pada label/badge (§2)
- * - max-w-[65ch] pada deskripsi (§4)
- * - Satu pola kartu — tidak ada nested card ganda (§6)
- * - Kontras ink-700 untuk body text (§7)
  */
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import Image from "next/image";
 import CompanyLayout from "@/components/company/CompanyLayout";
 import AjukanMinatModal, { type MinatProject } from "@/components/company/AjukanMinatModal";
 import EmptyState from "@/components/ui/EmptyState";
 import { FilterDropdown } from "@/components/ui/FilterDropdown";
-import {
-  Search, SearchX, Bookmark, BookmarkCheck, ArrowRight,
-  Eye, Loader2, AlertCircle, FlaskConical, Network, Code2,
-} from "lucide-react";
-import BadgeKarya from "@/components/gallery/BadgeKarya";
-
-// ── Types ─────────────────────────────────────────────────────────────────
-
-type Badge = { tier: string; nama: string };
-type KatalogItem = {
-  id:           string;
-  title:        string;
-  description:  string;
-  year:         number;
-  viewCount:    number;
-  thumbnailUrl: string | null;
-  jurusanKode:  string;
-  jurusanNama:  string;
-  siswaNama:    string;
-  badges:       Badge[];
-  isBookmarked: boolean;
-};
+import KartuKarya, { type KaryaPerusahaan } from "@/components/company/KartuKarya";
+import { BTN_SECONDARY, CARD, INPUT, Loading, Notice, PageHeader, Pagination } from "@/components/dashboard/kit";
 
 // ── Filter jurusan ────────────────────────────────────────────────────────
 
 const FILTERS = [
-  { value: "",             label: "Semua",        icon: null },
-  { value: "rpl",         label: "RPL",           icon: Code2 },
-  { value: "tkj",         label: "TKJ",           icon: Network },
-  { value: "analis-kimia", label: "Analis Kimia", icon: FlaskConical },
+  { value: "",             label: "Semua" },
+  { value: "rpl",          label: "RPL" },
+  { value: "tkj",          label: "TKJ" },
+  { value: "analis-kimia", label: "Analis Kimia" },
 ];
-
-// ── Kartu karya ───────────────────────────────────────────────────────────
-
-function ProjectCard({
-  item,
-  onBookmarkToggle,
-  onAjukanMinat,
-}: {
-  item:             KatalogItem;
-  onBookmarkToggle: (id: string, current: boolean) => void;
-  onAjukanMinat:    (item: KatalogItem) => void;
-}) {
-  const [bookmarking, setBookmarking] = useState(false);
-  const isBookmarked = item.isBookmarked;
-
-  const handleBookmark = async () => {
-    if (bookmarking) return;
-    setBookmarking(true);
-    await onBookmarkToggle(item.id, isBookmarked);
-    setBookmarking(false);
-  };
-
-  return (
-    <article className="group flex flex-col rounded-2xl border border-ink-150 bg-white overflow-hidden hover:shadow-md transition-shadow">
-
-      {/* Thumbnail */}
-      <div className="relative h-44 bg-ink-100">
-        {item.thumbnailUrl ? (
-          <Image
-            src={item.thumbnailUrl}
-            alt={item.title}
-            fill
-            className="object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-ink-300 text-xs font-mono">Tidak ada gambar</span>
-          </div>
-        )}
-        {/* Overlay actions */}
-        <div className="absolute inset-0 bg-ink/0 group-hover:bg-ink/20 transition-colors" />
-
-        {/* Badge tier */}
-        {item.badges.length > 0 && (
-          <div className="absolute top-2.5 left-2.5 flex gap-1 flex-wrap">
-            <BadgeKarya badges={item.badges} />
-          </div>
-        )}
-
-        {/* Bookmark button */}
-        <button
-          type="button"
-          onClick={handleBookmark}
-          disabled={bookmarking}
-          aria-label={isBookmarked ? "Hapus bookmark" : "Bookmark karya ini"}
-          className={`absolute top-2.5 right-2.5 p-1.5 rounded-full border transition-colors ${
-            isBookmarked
-              ? "bg-primary text-white border-primary"
-              : "bg-white/90 text-ink-600 border-ink-150 hover:bg-primary hover:text-white hover:border-primary"
-          }`}
-        >
-          {isBookmarked
-            ? <BookmarkCheck className="w-4 h-4" />
-            : <Bookmark className="w-4 h-4" />}
-        </button>
-      </div>
-
-      {/* Konten kartu */}
-      <div className="flex flex-col flex-1 p-4 gap-3">
-        {/* Jurusan chip */}
-        <span className="inline-flex items-center gap-1 self-start px-2.5 py-1 rounded-full bg-primary/8 text-primary text-xs font-semibold border border-primary/20">
-          {item.jurusanNama}
-        </span>
-
-        {/* h2 — di bawah h1 halaman (design-rules §3) */}
-        <h2 className="font-heading text-sm font-bold text-ink leading-snug line-clamp-2">
-          {item.title}
-        </h2>
-
-        <p className="text-xs text-ink-700 leading-relaxed line-clamp-2 max-w-[65ch]">
-          {item.description}
-        </p>
-
-        {/* Meta */}
-        <div className="flex items-center gap-3 text-xs text-ink-600 mt-auto pt-2 border-t border-ink-150">
-          <span className="font-medium truncate">{item.siswaNama}</span>
-          <span>·</span>
-          <span>{item.year}</span>
-          <span className="ml-auto flex items-center gap-1">
-            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-            {item.viewCount}
-          </span>
-        </div>
-
-        {/* Tombol ajukan minat */}
-        <button
-          type="button"
-          onClick={() => onAjukanMinat(item)}
-          className="w-full flex items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-xs font-bold text-white hover:bg-primary-dark transition-colors"
-        >
-          Ajukan Minat via BKK
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-      </div>
-    </article>
-  );
-}
 
 // ── Halaman utama ─────────────────────────────────────────────────────────
 
 export default function KatalogPage() {
-  const [items, setItems]           = useState<KatalogItem[]>([]);
+  const [items, setItems]           = useState<KaryaPerusahaan[]>([]);
   const [total, setTotal]           = useState(0);
   const [page, setPage]             = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -242,113 +107,61 @@ export default function KatalogPage() {
   return (
     <CompanyLayout>
 
-      {/* h1 */}
-      <div className="mb-6">
-        <h1 className="font-heading text-2xl font-extrabold text-ink tracking-tight">
-          Jelajahi Katalog Karya
-        </h1>
-        <p className="mt-1 text-base text-ink-700 max-w-[65ch]">
-          {total > 0 ? `${total} karya terverifikasi` : "Karya terverifikasi"} dari siswa SMKN 13 Bandung.
-        </p>
-      </div>
+      <PageHeader
+        title="Katalog Karya"
+        description={`${total > 0 ? `${total} karya` : "Karya"} siswa SMKN 13 Bandung yang sudah diverifikasi guru.`}
+      />
 
-      {/* Search + filter */}
-      <div className="mb-6 flex flex-col sm:flex-row gap-3">
-        {/* Search */}
-        <form onSubmit={handleSearch} className="flex-1 flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-300" aria-hidden="true" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari judul karya..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-ink-150 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition"
-            />
-          </div>
-          <button
-            type="submit"
-            className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-colors"
-          >
-            Cari
-          </button>
-        </form>
-
-        {/* Filter jurusan dropdown */}
-        <div className="shrink-0">
-          <FilterDropdown
-            label="Jurusan"
-            value={jurusan}
-            onChange={handleJurusanChange}
-            disabled={isPending}
-            options={FILTERS.map(({ value, label, icon: Icon }) => ({
-              value,
-              label,
-              icon: Icon ?? undefined,
-            }))}
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+        <form onSubmit={handleSearch} className="flex w-full max-w-md gap-2">
+          <input
+            type="search"
+            aria-label="Cari judul karya"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari judul karya"
+            className={INPUT}
           />
-        </div>
+          <button type="submit" className={BTN_SECONDARY}>Cari</button>
+        </form>
+        <FilterDropdown
+          label="Jurusan"
+          value={jurusan}
+          onChange={handleJurusanChange}
+          disabled={isPending}
+          options={FILTERS}
+        />
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
 
-      {/* Grid */}
       {loading ? (
-        <div className="flex justify-center py-24">
-          <Loader2 className="w-8 h-8 text-ink-300 animate-spin" aria-hidden="true" />
-        </div>
+        <Loading />
       ) : items.length === 0 ? (
-        <div className="py-12 flex justify-center">
+        <div className={CARD}>
           <EmptyState
-            icon={<SearchX className="w-7 h-7 text-[#8B1A2F]" />}
-            title="Tidak Ada Karya yang Cocok"
-            description="Tidak ditemukan karya dengan filter atau kata kunci tersebut. Coba ubah kata kunci atau setel ulang filter jurusan."
+            title="Tidak ada karya yang cocok"
+            description="Coba ubah kata kunci atau pilihan jurusan."
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <ProjectCard
+            <KartuKarya
               key={item.id}
               item={item}
-              onBookmarkToggle={handleBookmarkToggle}
-              onAjukanMinat={(item) => setModalItem({
-                id: item.id, title: item.title,
-                siswaNama: item.siswaNama, jurusanNama: item.jurusanNama, year: item.year,
-              })}
+              onSimpan={() => handleBookmarkToggle(item.id, item.isBookmarked)}
+              onAjukan={() => setModalItem(item)}
             />
           ))}
         </div>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-center gap-2">
-          <button
-            disabled={page <= 1}
-            onClick={() => { setPage(p => p - 1); fetchKatalog(query, jurusan, page - 1); }}
-            className="px-4 py-2 rounded-full border border-ink-150 text-sm font-semibold text-ink-700 disabled:opacity-40 hover:bg-ink-100 transition-colors"
-          >
-            ← Sebelumnya
-          </button>
-          <span className="text-sm text-ink-600">
-            {page} / {totalPages}
-          </span>
-          <button
-            disabled={page >= totalPages}
-            onClick={() => { setPage(p => p + 1); fetchKatalog(query, jurusan, page + 1); }}
-            className="px-4 py-2 rounded-full border border-ink-150 text-sm font-semibold text-ink-700 disabled:opacity-40 hover:bg-ink-100 transition-colors"
-          >
-            Berikutnya →
-          </button>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onChange={(p) => { setPage(p); fetchKatalog(query, jurusan, p); }}
+      />
 
       {/* Modal ajukan minat */}
       {modalItem && (
