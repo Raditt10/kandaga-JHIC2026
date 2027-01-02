@@ -130,17 +130,17 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         )}
 
         {/* Project Title */}
-        <h3 className="font-heading text-lg font-bold text-ink group-hover:text-primary transition-colors line-clamp-1">
+        <h3 className="font-heading text-lg font-bold text-ink group-hover:text-primary transition-colors line-clamp-2">
           {project.title}
         </h3>
 
         {/* Excerpt / Tagline */}
-        <p className="mt-2 text-sm text-ink-600 line-clamp-2 leading-relaxed flex-1">
+        <p className="mt-2 text-sm text-ink-600 line-clamp-2 leading-relaxed">
           {project.tagline}
         </p>
 
         {/* Tools chips */}
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
           {project.tools?.slice(0, 3).map((tool) => (
             <span
               key={tool}

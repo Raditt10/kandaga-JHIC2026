@@ -38,7 +38,7 @@ export default function JellyRadio({
       {options.map((opt) => {
         const active = value === opt.value;
         return (
-          <label key={opt.value} className="cursor-pointer">
+          <label key={opt.value} className="relative shrink-0 cursor-pointer">
             {/* Input tersembunyi tapi tetap ada untuk aksesibilitas */}
             <input
               type="radio"

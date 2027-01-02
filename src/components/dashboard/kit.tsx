@@ -18,7 +18,11 @@ const BTN =
 export const BTN_PRIMARY = `${BTN} bg-primary text-white hover:bg-primary-dark`
 export const BTN_SECONDARY = `${BTN} border border-ink-150 bg-white text-ink-700 hover:bg-ink-100`
 export const BTN_DANGER = `${BTN} border border-ink-150 bg-white text-rose-600 dark:text-rose-400 hover:bg-rose-500/10`
-export const LINK = "text-sm font-semibold text-primary hover:underline cursor-pointer"
+// Area ketuknya lebih tinggi dari teksnya, tanpa menggeser baris di sekitarnya.
+const TAUTAN = "-my-2 inline-block whitespace-nowrap py-2 text-sm font-semibold hover:underline cursor-pointer"
+export const LINK = `${TAUTAN} text-primary`
+export const LINK_NETRAL = `${TAUTAN} text-ink-600`
+export const LINK_BAHAYA = `${TAUTAN} text-rose-600`
 
 export const INPUT =
   "w-full rounded-lg border border-ink-150 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-600 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:bg-ink-100 disabled:text-ink-600 transition"
@@ -29,8 +33,8 @@ export const CARD = "rounded-xl border border-ink-150 bg-white"
 export const H2 = "font-heading text-base font-semibold text-ink"
 
 export const TABLE = "w-full text-left text-sm"
-export const TH = "border-b border-ink-150 px-4 py-3 text-xs font-medium text-ink-600 first:pl-5 last:pr-5"
-export const TD = "px-4 py-3.5 align-top text-ink-700 first:pl-5 last:pr-5"
+export const TH = "border-b border-ink-150 px-4 py-3 text-xs font-medium text-ink-600 first:pl-5 last:pr-5 max-sm:first:pr-2 max-sm:last:pl-2"
+export const TD = "px-4 py-3.5 align-top text-ink-700 first:pl-5 last:pr-5 max-sm:first:pr-2 max-sm:last:pl-2 max-sm:[overflow-wrap:anywhere]"
 
 export function PageHeader({
   title,
@@ -48,7 +52,7 @@ export function PageHeader({
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         {back && (
-          <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition-colors hover:text-ink">
+          <Link href={back.href} className="-mt-2 mb-1 inline-flex items-center gap-1.5 py-2 text-sm font-medium text-ink-600 transition-colors hover:text-ink">
             <IkonKembali className="-ml-[3px] h-[18px] w-[18px]" />
             {back.label}
           </Link>
@@ -78,7 +82,7 @@ export function StatStrip({ items }: { items: Stat[] }) {
         const kelas = "block h-full w-full bg-white px-5 py-4 text-left"
         const aktif = `${kelas} transition-colors hover:bg-ink-100 cursor-pointer`
         return (
-          <div key={s.label} className="bg-white">
+          <div key={s.label} className="bg-white max-sm:last:odd:col-span-2">
             {s.href ? (
               <Link href={s.href} className={aktif}>{isi}</Link>
             ) : s.onSelect ? (
@@ -170,6 +174,18 @@ export function DataList({ items }: { items: [label: string, value: React.ReactN
   )
 }
 
+/** Email di tabel: kalau kolomnya sempit, patahnya setelah "@", bukan di tengah kata. */
+export function Surel({ children }: { children: string }) {
+  const i = children.indexOf("@") + 1
+  return (
+    <p className="[overflow-wrap:anywhere] text-ink-600">
+      {children.slice(0, i)}
+      <wbr />
+      {children.slice(i)}
+    </p>
+  )
+}
+
 /** Kutipan pesan atau catatan: garis tepi, bukan kotak berwarna. */
 export function Quote({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -200,6 +216,8 @@ export function Modal({
   const id = useId()
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal()
+    // Fokus awal bisa jatuh di tombol paling bawah; isinya tetap harus terlihat dari atas.
+    ref.current?.firstElementChild?.scrollTo(0, 0)
   }, [])
   return (
     <dialog
@@ -212,7 +230,8 @@ export function Modal({
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-xl border border-ink-150 bg-white p-0 text-ink shadow-xl backdrop:bg-black/50"
     >
-      <div className="flex max-h-[85dvh] flex-col">
+      {/* Di layar pendek seluruh dialog yang digulir, supaya deretan tombol tidak menghabiskan ruang isinya. */}
+      <div className="flex max-h-[85dvh] flex-col [@media(max-height:600px)]:block [@media(max-height:600px)]:overflow-y-auto">
         <h2 id={id} className="border-b border-ink-150 px-6 py-4 font-heading text-lg font-semibold">{title}</h2>
         <div className="space-y-5 overflow-y-auto px-6 py-5 outline-none">{children}</div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-ink-150 px-6 py-4">{footer}</div>

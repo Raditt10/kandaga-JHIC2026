@@ -6,7 +6,7 @@ import AdminLayout from "@/components/admin/AdminLayout"
 import { EmptyState } from "@/components/ui/EmptyState"
 import {
   BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Modal, Notice,
-  PageHeader, Status, TABLE, Tabs, TD, TH,
+  PageHeader, Status, Surel, TABLE, Tabs, TD, TH,
 } from "@/components/dashboard/kit"
 
 const STATUS_MITRA = {
@@ -224,7 +224,7 @@ export default function AdminBkkPage() {
                       <td className={`${TD} font-medium text-ink`}>{item.namaPerusahaan}</td>
                       <td className={`${TD} hidden sm:table-cell`}>
                         <p>{item.namaKontak}</p>
-                        <p className="[overflow-wrap:anywhere] text-ink-600">{item.email}</p>
+                        <Surel>{item.email}</Surel>
                       </td>
                       <td className={`${TD} hidden lg:table-cell`}>{item.bidang || "—"}</td>
                       <td className={`${TD} hidden md:table-cell`}>
@@ -256,7 +256,7 @@ export default function AdminBkkPage() {
                   <th className={TH}>Perusahaan</th>
                   <th className={`${TH} hidden sm:table-cell`}>Narahubung</th>
                   <th className={`${TH} hidden lg:table-cell`}>Bidang</th>
-                  <th className={TH}>Status</th>
+                  <th className={`${TH} hidden sm:table-cell`}>Status</th>
                   <th className={`${TH} hidden md:table-cell`}>Tanggal</th>
                 </tr>
               </thead>
@@ -266,13 +266,17 @@ export default function AdminBkkPage() {
                     <td className={TD}>
                       <p className="font-medium text-ink">{m.namaPerusahaan}</p>
                       {m.catatanVerifikasi && <p className="text-ink-600">Alasan: {m.catatanVerifikasi}</p>}
+                      <div className="sm:hidden"><Surel>{m.email}</Surel></div>
+                      <div className="mt-1 sm:hidden">
+                        <Status tone={STATUS_MITRA[m.status].tone}>{STATUS_MITRA[m.status].label}</Status>
+                      </div>
                     </td>
                     <td className={`${TD} hidden sm:table-cell`}>
                       <p>{m.namaKontak}</p>
-                      <p className="[overflow-wrap:anywhere] text-ink-600">{m.email}</p>
+                      <Surel>{m.email}</Surel>
                     </td>
                     <td className={`${TD} hidden lg:table-cell`}>{m.bidang || "—"}</td>
-                    <td className={TD}>
+                    <td className={`${TD} hidden sm:table-cell`}>
                       <Status tone={STATUS_MITRA[m.status].tone}>{STATUS_MITRA[m.status].label}</Status>
                     </td>
                     <td className={`${TD} hidden whitespace-nowrap md:table-cell`}>

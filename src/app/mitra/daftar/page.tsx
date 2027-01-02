@@ -225,7 +225,7 @@ export default function DaftarMitraPage() {
   return (
     <div
       suppressHydrationWarning
-      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans overflow-hidden"
+      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 pb-24 sm:p-6 lg:p-8 font-sans overflow-hidden"
     >
       <LatarAuth />
 
@@ -350,7 +350,7 @@ export default function DaftarMitraPage() {
                     <button
                       type="button"
                       onClick={() => setShowPass(!showPass)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition cursor-pointer"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 p-3.5 text-zinc-400 hover:text-zinc-600 transition cursor-pointer"
                       tabIndex={-1}
                     >
                       {showPass ? <EyeOff className="w-4 h-4 no-maroon" /> : <Eye className="w-4 h-4 no-maroon" />}
@@ -374,7 +374,7 @@ export default function DaftarMitraPage() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPass(!showConfirmPass)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition cursor-pointer"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 p-3.5 text-zinc-400 hover:text-zinc-600 transition cursor-pointer"
                       tabIndex={-1}
                     >
                       {showConfirmPass ? <EyeOff className="w-4 h-4 no-maroon" /> : <Eye className="w-4 h-4 no-maroon" />}

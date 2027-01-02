@@ -99,7 +99,8 @@ export default function JurusanDetailSection({
   // Auto-switch tab setiap 6 detik: bergantian ke kanan lalu ke kiri
   useEffect(() => {
     const timer = setInterval(() => {
-      if (isPausedRef.current) return;
+      // Di layar sentuh tidak ada kursor untuk menjedanya, jadi tab hanya berganti kalau diketuk.
+      if (isPausedRef.current || !matchMedia("(hover: hover)").matches) return;
 
       setActiveTab((current) => {
         const currentIndex = DETAIL_TABS.findIndex((t) => t.id === current);
@@ -185,7 +186,7 @@ export default function JurusanDetailSection({
             isPausedRef.current = false;
           }}
         >
-          <div className="border-b border-zinc-200 flex flex-wrap gap-2 sm:gap-6">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-zinc-200 sm:gap-6">
             {DETAIL_TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -193,7 +194,7 @@ export default function JurusanDetailSection({
                   key={tab.id}
                   type="button"
                   onClick={() => handleTabClick(tab.id)}
-                  className={`inline-flex items-center pb-3 px-2 text-xs sm:text-sm font-semibold transition-all relative cursor-pointer ${
+                  className={`inline-flex shrink-0 items-center px-2 py-3 text-xs sm:text-sm font-semibold transition-all relative cursor-pointer ${
                     isActive
                       ? "text-[#8B1A2F]"
                       : "text-zinc-500 hover:text-zinc-800"
@@ -241,7 +242,7 @@ export default function JurusanDetailSection({
                       </p>
 
                       <div className="space-y-1.5 pt-3 border-t border-zinc-100">
-                        <span className="text-[10px] font-mono uppercase text-zinc-400">Kompetensi:</span>
+                        <span className="text-xs font-mono uppercase text-zinc-500">Kompetensi:</span>
                         <div className="flex flex-wrap gap-1.5">
                           {step.skills.map((skill, si) => (
                             <span
@@ -295,13 +296,15 @@ export default function JurusanDetailSection({
                     )}
 
                     {/* Gradient Overlay agar teks judul terbaca jelas saat default */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent transition-opacity duration-300 group-hover:opacity-0" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 [@media(hover:none)]:via-black/60 to-transparent transition-opacity duration-300 group-hover:opacity-0" />
 
                     {/* Teks Judul Default (Menyatu dengan Foto di Bagian Bawah) */}
                     <div className="absolute inset-0 p-5 sm:p-6 flex flex-col justify-end transition-opacity duration-300 group-hover:opacity-0">
                       <h5 className="font-heading font-bold text-base sm:text-lg text-white leading-snug drop-shadow-md">
                         {fac.name}
                       </h5>
+                      {/* Layar sentuh tidak punya kursor, jadi keterangannya langsung tampil. */}
+                      <p className="mt-1.5 hidden text-xs leading-relaxed text-zinc-100 [@media(hover:none)]:block">{fac.spec}</p>
                     </div>
 
                     {/* Gradient Blur Overlay dari Kiri (Gradasi Murni Tanpa Batas Garis Kaku) */}
@@ -381,7 +384,7 @@ export default function JurusanDetailSection({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               {jurusan.dailyActivities.map((act, i) => (
                 <div key={i} className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-[#8B1A2F] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-[#8B1A2F] text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                     {i + 1}
                   </span>
                   <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">

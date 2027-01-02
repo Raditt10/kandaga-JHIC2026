@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
+import PanelMenu from "./PanelMenu";
 
 export interface NavbarProps {
   onOpenLogin?: () => void;
@@ -22,8 +22,6 @@ const MENU_MOBILE = [
 
 export default function Navbar({ onOpenLogin }: NavbarProps) {
   const [activeNav, setActiveNav] = useState("Beranda");
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -219,96 +217,60 @@ export default function Navbar({ onOpenLogin }: NavbarProps) {
                 onOpenLogin();
               }
             }}
-            className="bg-gradient-to-r from-[#891337] to-[#a61743] hover:from-[#76102f] hover:to-[#92143b] text-white px-5 sm:px-6 py-2 rounded-full text-xs font-bold tracking-wide transition-all duration-200 shadow-md shadow-[#891337]/25 hover:shadow-lg hover:shadow-[#891337]/35 cursor-pointer active:scale-95 max-lg:from-[#8B1A2F] max-lg:to-[#8B1A2F] max-lg:shadow-none max-lg:font-semibold"
+            className="bg-gradient-to-r from-[#891337] to-[#a61743] hover:from-[#76102f] hover:to-[#92143b] text-white px-5 sm:px-6 py-2 rounded-full text-xs font-bold tracking-wide transition-all duration-200 shadow-md shadow-[#891337]/25 hover:shadow-lg hover:shadow-[#891337]/35 cursor-pointer active:scale-95 max-lg:from-[#8B1A2F] max-lg:to-[#8B1A2F] max-lg:shadow-none max-lg:font-semibold max-[319px]:hidden"
           >
             Masuk
           </Link>
 
-          {/* Mobile Hamburger toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              menuRef.current?.showModal();
-              setIsMobileMenuOpen(true);
-            }}
-            className="lg:hidden -my-2 -mr-2.5 flex h-11 w-11 items-center justify-center text-zinc-700 hover:text-black rounded-full cursor-pointer"
-            aria-label="Buka menu navigasi"
-            aria-haspopup="dialog"
-            aria-controls="menu-mobile"
-            aria-expanded={isMobileMenuOpen}
-          >
-            <Menu className="w-5 h-5" />
-          </button>
+          <PanelMenu className="-my-2 -mr-2.5 lg:hidden" panelClassName="bg-primary text-white">
+            <nav aria-label="Menu utama" className="mt-2">
+              {MENU_MOBILE.map(({ nav, id }, i) => {
+                const aktif = pathname === "/" && activeNav === nav;
+                return (
+                  <button
+                    key={nav}
+                    type="button"
+                    aria-current={aktif ? "location" : undefined}
+                    onClick={() => {
+                      setActiveNav(nav);
+                      if (nav !== "Beranda") navigateToSection(id);
+                      else if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
+                      else router.push("/");
+                    }}
+                    style={{ transitionDelay: `${80 + i * 35}ms` }}
+                    className={`flex w-full items-center gap-3 px-8 py-3 text-left font-heading text-[1.375rem] font-semibold tracking-tight transition-[opacity,translate] duration-300 ease-out starting:[translate:1.5rem] starting:opacity-0 motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
+                      aktif ? "text-white before:h-0.5 before:w-5 before:bg-white" : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    {nav}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Motif radar yang sama dengan hero. */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <span className="absolute -bottom-40 -right-40 size-96 rounded-full border border-dashed border-white/25" />
+              <span className="absolute -bottom-16 -right-16 size-48 rounded-full border border-dashed border-white/25" />
+            </span>
+
+            <div className="relative mt-auto p-8">
+              <Link
+                href="/auth/login"
+                onClick={(e) => {
+                  if (onOpenLogin) {
+                    e.preventDefault();
+                    onOpenLogin();
+                  }
+                }}
+                className="flex h-12 items-center justify-center rounded-full bg-white text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Masuk
+              </Link>
+            </div>
+          </PanelMenu>
         </div>
       </div>
-
-      {/* Panel menu mobile. <dialog> modal: Escape, kunci fokus, dan latar gelapnya dari browser. */}
-      <dialog
-        id="menu-mobile"
-        ref={menuRef}
-        aria-label="Menu navigasi"
-        data-lenis-prevent="true"
-        onClose={() => setIsMobileMenuOpen(false)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) menuRef.current?.close();
-        }}
-        className="kandaga-island-terang m-0 ml-auto h-dvh max-h-none w-80 max-w-[85vw] bg-[#fff] p-0 shadow-2xl transition-[translate,display,overlay] transition-discrete duration-300 ease-out translate-x-full open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/50 motion-reduce:transition-none"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#f4f4f5] pl-6 pr-3">
-            <span className="text-base font-bold tracking-tight text-[#8B1A2F]">KANDAGA</span>
-            <button
-              type="button"
-              onClick={() => menuRef.current?.close()}
-              aria-label="Tutup menu navigasi"
-              className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-700 hover:text-black cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-6 py-2 divide-y divide-zinc-100">
-            {MENU_MOBILE.map(({ nav, id }) => {
-              const aktif = pathname === "/" && activeNav === nav;
-              return (
-                <button
-                  key={nav}
-                  type="button"
-                  aria-current={aktif ? "location" : undefined}
-                  onClick={() => {
-                    setActiveNav(nav);
-                    menuRef.current?.close();
-                    if (nav !== "Beranda") navigateToSection(id);
-                    else if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
-                    else router.push("/");
-                  }}
-                  className={`block w-full min-h-13 text-left text-base transition-colors cursor-pointer ${
-                    aktif ? "font-semibold text-[#8B1A2F]" : "font-medium text-zinc-700 hover:text-zinc-950"
-                  }`}
-                >
-                  {nav}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="shrink-0 border-t border-[#f4f4f5] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <Link
-              href="/auth/login"
-              onClick={(e) => {
-                menuRef.current?.close();
-                if (onOpenLogin) {
-                  e.preventDefault();
-                  onOpenLogin();
-                }
-              }}
-              className="flex h-12 items-center justify-center rounded-lg bg-[#8B1A2F] text-sm font-semibold text-white transition-colors hover:bg-[#6B1424]"
-            >
-              Masuk
-            </Link>
-          </div>
-        </div>
-      </dialog>
     </header>
   );
 }

@@ -39,7 +39,7 @@ const socialLinks = [
     href: "https://www.facebook.com/smkn13bandung",
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" fill="currentColor"
-        className="h-5 w-auto" aria-hidden="true">
+        className="h-5 w-5" aria-hidden="true">
         <path d="M80 299.3V512H196V299.3h86.5l18-97.8H196V166.9c0-51.7 20.3-71.5 72.7-71.5c16.3 0 29.4 .4 37 1.2V7.9C291.4 4 256.4 0 236.2 0C129.3 0 80 50.5 80 159.4v42.1H14v97.8H80z" />
       </svg>
     ),
@@ -128,12 +128,12 @@ function FooterColumn({
       <p className="mb-4 text-base font-semibold text-white">
         {title}
       </p>
-      <ul className="flex flex-col gap-2.5">
+      <ul className="-my-1.5 flex flex-col">
         {links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
-              className="text-sm text-white/90 transition-colors hover:text-white"
+              className="inline-block py-1.5 text-sm text-white/90 transition-colors hover:text-white"
             >
               {link.label}
             </Link>
@@ -149,10 +149,10 @@ export default function Footer() {
     <footer id="footer" className="relative overflow-hidden bg-primary text-white">
       {/* ── Konten utama 4 kolom ── */}
       <div className="relative z-10 mx-auto max-w-7xl px-6 py-14 sm:py-16 lg:py-20">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1.1fr_1.3fr] lg:gap-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:gap-x-10 lg:grid-cols-[1.6fr_1fr_1.1fr_1.3fr] lg:gap-12">
 
           {/* Kolom 1 — Brand, kontak, sosial media, hak cipta */}
-          <div className="flex flex-col gap-6">
+          <div className="col-span-2 flex flex-col gap-6 sm:col-span-1">
             {/* Brand: logo + wordmark KANDAGA — mengikuti gaya title di navbar */}
             <Link
               href="/"
@@ -185,7 +185,7 @@ export default function Footer() {
                 <IconMail className="mt-0.5 h-4 w-4 shrink-0 text-white/50" />
                 <a
                   href="mailto:ict.smkn13bandung@gmail.com"
-                  className="break-all hover:text-white transition-colors"
+                  className="-my-1.5 break-all py-1.5 hover:text-white transition-colors"
                 >
                   ict.smkn13bandung@gmail.com
                 </a>
@@ -193,7 +193,7 @@ export default function Footer() {
 
               <div className="flex items-center gap-2.5">
                 <IconPhone className="h-4 w-4 shrink-0 text-white/50" />
-                <a href="tel:+62222012345" className="hover:text-white transition-colors">
+                <a href="tel:+62227318960" className="-my-1.5 py-1.5 hover:text-white transition-colors">
                     (022) 7318960
                 </a>
               </div>
@@ -209,7 +209,7 @@ export default function Footer() {
             </address>
 
             {/* Sosial media — ikon polos tanpa lingkaran pembungkus */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-5">
               {socialLinks.map((s) => (
                 <a
                   key={s.label}
@@ -217,7 +217,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={s.label}
-                  className="text-white transition-opacity duration-200 hover:opacity-70"
+                  className="-m-2.5 p-2.5 text-white transition-opacity duration-200 hover:opacity-70"
                 >
                   {s.icon}
                 </a>
@@ -245,10 +245,10 @@ export default function Footer() {
                 href="https://smkn13bandung.sch.id"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-white/90 hover:text-white transition-colors group"
+                className="-my-1.5 inline-flex items-center gap-1.5 py-1.5 text-sm text-white/90 hover:text-white transition-colors group"
               >
-                <span>smkn13bandung.sch.id</span>
-                <IconExternal className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+                <span>smkn13bandung<wbr />.sch.id</span>
+                <IconExternal className="hidden h-3.5 w-3.5 sm:block opacity-60 group-hover:opacity-100 transition-opacity" />
               </a>
               <p className="mt-1.5 text-xs text-white/50">
                 Kandaga adalah sub-modul Major Gallery resmi SMKN 13 Bandung.
@@ -267,7 +267,7 @@ export default function Footer() {
           </div>
 
           {/* Kolom 4 — Lokasi sekolah + peta */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <p className="mb-4 text-base font-semibold text-white">
               Lokasi Sekolah
             </p>
@@ -301,7 +301,7 @@ export default function Footer() {
             {partnerLogos.map((logo) => (
               <div
                 key={logo.src}
-                className="relative flex h-14 w-36 sm:h-16 sm:w-44 lg:w-48 items-center justify-center rounded-xl bg-white shadow-xs transition-all duration-200 hover:scale-[1.03] hover:shadow-md"
+                className="relative flex h-14 w-36 max-w-[calc(50%-0.5rem)] sm:h-16 sm:w-44 lg:w-48 items-center justify-center rounded-xl bg-white shadow-xs transition-all duration-200 hover:scale-[1.03] hover:shadow-md"
               >
                 <Image
                   src={logo.src}

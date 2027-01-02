@@ -19,7 +19,7 @@ import BKKLayout from "@/components/bkk/BKKLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Modal, Notice,
-  PageHeader, Quote, TABLE, TD, TH,
+  PageHeader, Quote, Surel, TABLE, TD, TH,
 } from "@/components/dashboard/kit";
 
 type AntrianItem = {
@@ -217,7 +217,7 @@ export default function VerifikasiPage() {
                 <tr key={item.userId}>
                   <td className={TD}>
                     <p className="font-medium text-ink">{item.namaPerusahaan}</p>
-                    <p className="[overflow-wrap:anywhere] text-ink-600">{item.email}</p>
+                    <Surel>{item.email}</Surel>
                   </td>
                   <td className={`${TD} hidden sm:table-cell`}>{item.bidang ?? "—"}</td>
                   <td className={`${TD} hidden md:table-cell`}>{daysAgo(item.terdaftarPada)}</td>

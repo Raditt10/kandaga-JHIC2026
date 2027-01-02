@@ -34,15 +34,6 @@ function ConcentricRings() {
         viewBox="0 0 1000 1000"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        style={{
-          position: "absolute",
-          width: "max(130%, 1000px)",
-          height: "max(130%, 1000px)",
-          bottom: "-15%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          pointerEvents: "none",
-        }}
       >
         {/* Sumbu aksis / radar crosshair garis putus-putus */}
         <line

@@ -102,7 +102,7 @@ export default function RegisterPage() {
   return (
     <div
       suppressHydrationWarning
-      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans overflow-hidden"
+      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 pb-24 sm:p-6 lg:p-8 font-sans overflow-hidden"
     >
       <LatarAuth />
 
@@ -191,7 +191,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-3.5 text-zinc-400 hover:text-zinc-600 transition cursor-pointer"
                     tabIndex={-1}
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   >

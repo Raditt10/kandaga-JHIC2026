@@ -207,10 +207,10 @@ export default async function ProjectDetailPage({ params }: Props) {
         {/* ── Breadcrumb ── */}
         <div className="border-b border-ink-150 bg-[#FBF9F6]">
           <div className="mx-auto max-w-7xl px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-ink-600">
-              <Link href="/" className="hover:text-ink transition-colors">Beranda</Link>
+            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-ink-600">
+              <Link href="/" className="-my-2 py-2 hover:text-ink transition-colors">Beranda</Link>
               <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
-              <Link href="/gallery" className="hover:text-ink transition-colors">Galeri Karya</Link>
+              <Link href="/gallery" className="-my-2 py-2 hover:text-ink transition-colors">Galeri Karya</Link>
               <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
               <span className="font-semibold text-ink truncate max-w-[200px] sm:max-w-xs">
                 {project.title}
@@ -218,7 +218,7 @@ export default async function ProjectDetailPage({ params }: Props) {
             </nav>
             <Link
               href="/gallery"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
+              className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
             >
               <IkonKembali className="w-4 h-4" />
               Kembali ke Galeri
@@ -268,7 +268,7 @@ export default async function ProjectDetailPage({ params }: Props) {
 
           {/* Creator bar */}
           <div className="mt-6 pt-6 border-t border-ink-150 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="relative w-11 h-11 rounded-full overflow-hidden border-2 border-ink-200 shrink-0">
                 <Image
                   src={project.studentAvatar}
@@ -278,7 +278,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                   className="object-cover"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-ink">{project.studentName}</p>
                 <p className="text-xs text-ink-600">
                   {project.studentClass} &bull; SMKN 13 Bandung
@@ -410,7 +410,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                     <div className="w-10 h-10 rounded-2xl bg-[#8B1A2F]/10 text-[#8B1A2F] flex items-center justify-center shrink-0">
                       <ShieldCheck className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-bold text-ink">{project.advisor.name}</p>
                       <p className="text-xs text-ink-600">{project.advisor.role}</p>
                     </div>
@@ -444,7 +444,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                     className="object-cover"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-heading text-base font-bold text-ink">{project.studentName}</h3>
                   <p className="text-xs text-ink-600 font-medium mt-0.5">{project.studentClass}</p>
                   <p className="text-xs text-ink-500">{project.majorLabel} &bull; SMKN 13 Bandung</p>
@@ -555,7 +555,7 @@ export default async function ProjectDetailPage({ params }: Props) {
                   Karya Terkait dari {project.majorLabel}
                 </h2>
               </div>
-              <Link href="/gallery" className="text-xs sm:text-sm font-bold text-[#8B1A2F] hover:underline">
+              <Link href="/gallery" className="-my-2 py-2 text-sm font-bold text-[#8B1A2F] hover:underline">
                 Lihat Seluruh Galeri &rarr;
               </Link>
             </div>

@@ -73,30 +73,30 @@ const ANCHORS: Anchor[] = [
   "bottom-right",
 ]
 
-const BTN_SIZE = 76
-/** Jarak tetap dari tepi layar (px). */
-const EDGE = 24
+/** Diameter tombol dan jarak tetapnya dari tepi layar (px). Di HP, tegak maupun miring, dikecilkan supaya tidak menutupi isi halaman. */
+const ukuran = (vw: number, vh: number) => (vw < 640 || vh < 500 ? { btn: 60, edge: 16 } : { btn: 76, edge: 24 })
 
 /** Ubah sebuah jangkar menjadi koordinat piksel di dalam viewport. */
 function anchorToPos(anchor: Anchor, vw: number, vh: number): { x: number; y: number } {
-  const maxX = Math.max(EDGE, vw - BTN_SIZE - EDGE)
-  const maxY = Math.max(EDGE, vh - BTN_SIZE - EDGE)
-  const midX = Math.max(EDGE, Math.min(maxX, (vw - BTN_SIZE) / 2))
-  const midY = Math.max(EDGE, Math.min(maxY, (vh - BTN_SIZE) / 2))
+  const { btn, edge } = ukuran(vw, vh)
+  const maxX = Math.max(edge, vw - btn - edge)
+  const maxY = Math.max(edge, vh - btn - edge)
+  const midX = Math.max(edge, Math.min(maxX, (vw - btn) / 2))
+  const midY = Math.max(edge, Math.min(maxY, (vh - btn) / 2))
 
   switch (anchor) {
     case "top-left":
-      return { x: EDGE, y: EDGE }
+      return { x: edge, y: edge }
     case "top-center":
-      return { x: midX, y: EDGE }
+      return { x: midX, y: edge }
     case "top-right":
-      return { x: maxX, y: EDGE }
+      return { x: maxX, y: edge }
     case "middle-left":
-      return { x: EDGE, y: midY }
+      return { x: edge, y: midY }
     case "middle-right":
       return { x: maxX, y: midY }
     case "bottom-left":
-      return { x: EDGE, y: maxY }
+      return { x: edge, y: maxY }
     case "bottom-center":
       return { x: midX, y: maxY }
     case "bottom-right":
@@ -244,11 +244,12 @@ export default function ChatWidget() {
 
     if (drag.hasMoved) {
       // Selama diseret widget bebas mengikuti kursor, tetap di dalam layar.
-      const maxX = Math.max(EDGE, window.innerWidth - BTN_SIZE - EDGE)
-      const maxY = Math.max(EDGE, window.innerHeight - BTN_SIZE - EDGE)
+      const { btn, edge } = ukuran(window.innerWidth, window.innerHeight)
+      const maxX = Math.max(edge, window.innerWidth - btn - edge)
+      const maxY = Math.max(edge, window.innerHeight - btn - edge)
       const next = {
-        x: Math.max(EDGE, Math.min(maxX, drag.btnX + dx)),
-        y: Math.max(EDGE, Math.min(maxY, drag.btnY + dy)),
+        x: Math.max(edge, Math.min(maxX, drag.btnX + dx)),
+        y: Math.max(edge, Math.min(maxY, drag.btnY + dy)),
       }
       dragPosRef.current = next
       setDragPos(next)
@@ -426,34 +427,42 @@ export default function ChatWidget() {
   const pos = dragPos ?? anchorToPos(anchor, viewport.w, viewport.h)
   const vw = viewport.w
   const vh = viewport.h
+  const { btn, edge } = ukuran(vw, vh)
 
   // Panel dibuka ke arah yang masih punya ruang lebih banyak.
   const spaceAbove = pos.y
-  const spaceBelow = vh - (pos.y + BTN_SIZE)
+  const spaceBelow = vh - (pos.y + btn)
   const openDown = spaceBelow >= spaceAbove
 
   const isMiddle = anchor === "middle-left" || anchor === "middle-right"
   const isCentered = anchor === "top-center" || anchor === "bottom-center"
-  const onLeftHalf = pos.x + BTN_SIZE / 2 < vw / 2
+  const onLeftHalf = pos.x + btn / 2 < vw / 2
+  // Di HP miring dan saat tombol berada di tengah tepi layar, panel dibuka di samping tombol:
+  // di atasnya tidak cukup ruang, dan kalau ditumpuk tombolnya menutupi pesan.
+  const disamping = isMiddle || (vh < 500 && vw >= 560)
 
   // Jangkar yang sedang disorot saat menyeret.
   const activeTarget = isDragging ? nearestAnchor(pos.x, pos.y, vw, vh) : anchor
 
-  const panelMaxHeight = isMiddle
-    ? Math.max(240, vh - EDGE * 2)
+  const panelMaxHeight = disamping
+    ? Math.max(240, vh - edge * 2)
     : Math.max(240, (openDown ? spaceBelow : spaceAbove) - 12)
 
   const panelPlacement = isMiddle
     ? "top-1/2 -translate-y-1/2"
-    : openDown
-      ? "top-[calc(100%+12px)] slide-in-from-top-3"
-      : "bottom-[calc(100%+12px)] slide-in-from-bottom-3"
+    : disamping
+      ? openDown ? "top-0" : "bottom-0"
+      : openDown
+        ? "top-[calc(100%+12px)] slide-in-from-top-3"
+        : "bottom-[calc(100%+12px)] slide-in-from-bottom-3"
 
-  const panelAlignX = isCentered
-    ? "left-1/2 -translate-x-1/2"
-    : anchor.endsWith("left")
-      ? "left-0"
-      : "right-0"
+  const panelAlignX = disamping
+    ? onLeftHalf ? "left-[calc(100%+12px)]" : "right-[calc(100%+12px)]"
+    : isCentered
+      ? "left-1/2 -translate-x-1/2"
+      : anchor.endsWith("left")
+        ? "left-0"
+        : "right-0"
 
   return (
     <div
@@ -489,7 +498,7 @@ export default function ChatWidget() {
             return (
               <span
                 key={a}
-                style={{ left: p.x, top: p.y, width: BTN_SIZE, height: BTN_SIZE }}
+                style={{ left: p.x, top: p.y, width: btn, height: btn }}
                 className={`absolute rounded-full border-2 border-dashed transition-all duration-150 ${
                   isActive
                     ? "border-[#8B1A2F] bg-[#8B1A2F]/10 scale-105"
@@ -504,7 +513,10 @@ export default function ChatWidget() {
       {isOpen && (
         <div
           className={`absolute pointer-events-auto select-auto w-[380px] sm:w-[420px] max-w-[calc(100vw-2rem)] h-[560px] bg-white rounded-3xl shadow-2xl border border-zinc-200/90 flex flex-col overflow-hidden animate-in fade-in duration-200 ${panelPlacement} ${panelAlignX}`}
-          style={{ maxHeight: panelMaxHeight }}
+          style={{
+            maxHeight: panelMaxHeight,
+            maxWidth: disamping ? (onLeftHalf ? vw - pos.x - btn : pos.x) - 12 - edge : undefined,
+          }}
         >
           {/* Header Bar — Marun Simple Solid */}
           <div className="bg-[#8B1A2F] text-white px-4 py-3.5 flex items-center justify-between border-b border-[#731224] shrink-0">
@@ -561,24 +573,24 @@ export default function ChatWidget() {
 
                   <div className={`max-w-[85%] flex flex-col ${isAssistant ? "items-start" : "items-end"}`}>
                     <div
-                      className={`p-3.5 rounded-2xl text-xs ${
+                      className={`p-3.5 rounded-2xl ${
                         isAssistant
                           ? "bg-white text-zinc-800 border border-zinc-200/80 shadow-xs rounded-tl-xs"
                           : "bg-[#8B1A2F] text-white shadow-xs rounded-tr-xs"
                       }`}
                     >
-                      <div className="text-xs leading-relaxed space-y-1">
+                      <div className="text-sm sm:text-xs leading-relaxed space-y-1">
                         {formatMessageText(msg.content)}
                       </div>
 
                       {msg.source === "local_knowledge_base" && (
-                        <div className="mt-2 pt-2 border-t border-zinc-100 flex items-center gap-1 text-[10px] text-zinc-400 font-mono">
+                        <div className="mt-2 pt-2 border-t border-zinc-100 flex items-center gap-1 text-[11px] text-zinc-400 font-mono">
                           <span>Knowledge Base SMKN 13</span>
                         </div>
                       )}
                     </div>
 
-                    <span className="text-[10px] text-zinc-400 font-mono mt-1 px-1">
+                    <span className="text-[11px] text-zinc-400 font-mono mt-1 px-1">
                       {msg.timestamp}
                     </span>
                   </div>
@@ -617,7 +629,7 @@ export default function ChatWidget() {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Tanyakan apa saja seputar Kandaga..."
+                placeholder="Tulis pertanyaan"
                 disabled={isLoading}
                 className="w-full bg-transparent text-xs text-zinc-800 placeholder-zinc-400 focus:outline-hidden py-1.5"
               />
@@ -658,8 +670,8 @@ export default function ChatWidget() {
             setIsOpen((prev) => !prev)
           }
         }}
-        style={{ touchAction: "none" }}
-        className={`pointer-events-auto group relative flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#8B1A2F] hover:bg-[#9E2037] border-[3px] border-white shrink-0 ${
+        style={{ touchAction: "none", width: btn, height: btn }}
+        className={`pointer-events-auto group relative flex items-center justify-center rounded-full bg-[#8B1A2F] hover:bg-[#9E2037] border-[3px] border-white shrink-0 ${
           isDragging
             ? "cursor-grabbing scale-110 shadow-2xl shadow-black/35"
             : "cursor-pointer shadow-xl shadow-black/25 hover:scale-105 active:scale-95 transition-[transform,background-color,box-shadow] duration-150"
@@ -673,7 +685,7 @@ export default function ChatWidget() {
         }
       >
         {isOpen ? (
-          <X className="w-9 h-9 text-white stroke-[2.5] pointer-events-none" />
+          <X className="w-7 h-7 sm:w-9 sm:h-9 text-white stroke-[2.5] pointer-events-none" />
         ) : (
           <>
             {/* Balon info: sapaan + keterangan bahwa widget bisa dipindahkan.
@@ -681,7 +693,7 @@ export default function ChatWidget() {
                 Disembunyikan ketika widget sedang diseret atau panel sedang terbuka. */}
             {!isDragging && !isOpen && (
               <div
-                className={`absolute top-1/2 -translate-y-1/2 pointer-events-none w-[264px] transition-all duration-300 ${
+                className={`absolute top-1/2 -translate-y-1/2 pointer-events-none w-[264px] max-w-[calc(100vw-7rem)] transition-all duration-300 ${
                   onLeftHalf ? "left-[calc(100%+14px)]" : "right-[calc(100%+14px)]"
                 } ${
                   showMoveHint
@@ -717,18 +729,18 @@ export default function ChatWidget() {
                     menggeser balon sapaan. Diletakkan di sisi yang masih lapang:
                     di bawah bila tombol di paruh atas, di atas bila di paruh bawah. */}
                 <div
-                  className={`absolute w-full bg-[#8B1A2F] text-white rounded-2xl shadow-lg px-3.5 py-2 flex items-center gap-2 ${
+                  className={`absolute w-full bg-[#8B1A2F] text-white rounded-2xl shadow-lg px-3.5 py-2 hidden sm:flex items-center gap-2 ${
                     openDown ? "top-[calc(100%+8px)]" : "bottom-[calc(100%+8px)]"
                   }`}
                 >
                   <span className="text-[11px] font-medium leading-snug">
-                    Aku bisa dipindahkan, seret aku ke ke sudut layar ya!.
+                    Aku bisa dipindahkan, seret aku ke sudut layar ya!
                   </span>
                 </div>
               </div>
             )}
 
-            <KalaMark size={58} className="shadow-xs pointer-events-none" />
+            <KalaMark size={btn - 18} className="shadow-xs pointer-events-none" />
             {hasUnread && (
               <span className="absolute top-0.5 right-0.5 w-5 h-5 bg-emerald-500 text-white font-bold text-[11px] rounded-full flex items-center justify-center shadow-md">
                 1

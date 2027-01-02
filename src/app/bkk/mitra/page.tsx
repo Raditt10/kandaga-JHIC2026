@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import BKKLayout from "@/components/bkk/BKKLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
-  BTN_SECONDARY, CARD, DataList, INPUT, LINK, Loading, Notice, PageHeader, Quote, Status, TABLE, Tabs, TD, TH,
+  BTN_SECONDARY, CARD, DataList, INPUT, LINK, Loading, Notice, PageHeader, Quote, Status, Surel, TABLE, Tabs, TD, TH,
 } from "@/components/dashboard/kit";
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -76,13 +76,15 @@ function MitraRow({ item }: { item: MitraItem }) {
       <tr>
         <td className={TD}>
           <p className="font-medium text-ink">{item.namaPerusahaan}</p>
-          <p className="[overflow-wrap:anywhere] text-ink-600">{item.email}</p>
+          <Surel>{item.email}</Surel>
+          <p className="text-ink-600 sm:hidden">{[item.namaKontak, item.bidang].filter(Boolean).join(", ")}</p>
+          <div className="mt-1 sm:hidden"><Status tone={statusInfo.tone}>{statusInfo.label}</Status></div>
         </td>
         <td className={`${TD} hidden sm:table-cell`}>
           <p>{item.namaKontak}</p>
           {item.bidang && <p className="text-ink-600">{item.bidang}</p>}
         </td>
-        <td className={TD}>
+        <td className={`${TD} hidden sm:table-cell`}>
           <Status tone={statusInfo.tone}>{statusInfo.label}</Status>
         </td>
         <td className={`${TD} hidden whitespace-nowrap md:table-cell`}>{formatDate(item.terdaftarPada)}</td>
@@ -213,7 +215,7 @@ export default function BKKMitraPage() {
                 <tr>
                   <th className={TH}>Perusahaan</th>
                   <th className={`${TH} hidden sm:table-cell`}>Narahubung</th>
-                  <th className={TH}>Status</th>
+                  <th className={`${TH} hidden sm:table-cell`}>Status</th>
                   <th className={`${TH} hidden md:table-cell`}>Terdaftar</th>
                   <th className={TH} aria-label="Detail"></th>
                 </tr>

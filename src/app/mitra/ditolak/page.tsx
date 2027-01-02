@@ -40,7 +40,7 @@ export default function MitraDitolakPage() {
   return (
     <div
       suppressHydrationWarning
-      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans overflow-hidden"
+      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 pb-24 sm:p-6 lg:p-8 font-sans overflow-hidden"
     >
       <LatarAuth />
 
@@ -50,7 +50,7 @@ export default function MitraDitolakPage() {
         {/* Left Column: Status Information */}
         <div className="w-full flex flex-col justify-between py-2 sm:py-4">
           {/* Top Header: Back Link & Status Badge */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between gap-3 mb-4">
             <Link
               href="/"
               aria-label="Kembali ke Beranda"
@@ -90,9 +90,9 @@ export default function MitraDitolakPage() {
                   </p>
                   <a
                     href="mailto:bkk@smkn13bandung.sch.id?subject=Klarifikasi%20Pendaftaran%20Mitra%20Kandaga"
-                    className="inline-block mt-1 text-xs font-semibold text-[#a61743] hover:underline"
+                    className="-mb-2 inline-block py-2 text-xs font-semibold text-[#a61743] hover:underline"
                   >
-                    bkk@smkn13bandung.sch.id
+                    bkk@<wbr />smkn13bandung.sch.id
                   </a>
                 </div>
               </div>

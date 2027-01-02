@@ -39,6 +39,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { useSidebarPreference } from "@/components/dashboard/SidebarPreferenceProvider"
+import PanelMenu from "@/components/layout/PanelMenu"
 import {
   AVATAR_CACHE_BASE,
   PROFILE_CACHE_BASE,
@@ -415,7 +416,7 @@ export default function DashboardShell({
     return item.exact ? false : pathname.startsWith(item.href + "/")
   }
 
-  // Di layar kecil menu berupa baris yang digeser; menu aktif digulir ke dalam pandangan.
+  // Di tablet menu berupa baris yang digeser; menu aktif digulir ke dalam pandangan.
   const navRef = useRef<HTMLElement>(null)
   const activeKey = navItems.find(isItemActive)?.key
   useEffect(() => {
@@ -423,6 +424,90 @@ export default function DashboardShell({
     const aktif = nav?.querySelector<HTMLElement>("[aria-current=page]")
     if (nav && aktif) nav.scrollLeft = aktif.offsetLeft - nav.offsetLeft - 16
   }, [activeKey])
+
+  // Dipakai dua kali: di sidebar (layar lebar) dan di panel burger (HP dan tablet).
+  const daftarMenu = navItems.map((item) => {
+    const Icon = item.icon
+    const isActive = isItemActive(item)
+
+    const className = `group relative flex shrink-0 items-center gap-2 max-lg:w-full xl:w-full ${
+      isSidebarCollapsed
+        ? "xl:justify-center px-3 py-2.5"
+        : "justify-between px-3.5 py-2.5"
+    } max-lg:py-3.5 rounded-lg text-sm max-lg:text-base font-medium transition-colors cursor-pointer ${
+      isActive
+        ? "bg-ink-100 text-primary font-semibold"
+        : "text-ink-600 hover:bg-ink-100 hover:text-ink"
+    }`
+
+    const content = (
+      <>
+        <div
+          className={`flex items-center ${
+            isSidebarCollapsed ? "gap-3 xl:justify-center" : "gap-3"
+          }`}
+        >
+          <Icon
+            className={`w-4 h-4 shrink-0 ${
+              isActive ? "text-primary" : "text-ink-600"
+            }`}
+            aria-hidden="true"
+          />
+          <span className={`whitespace-nowrap ${isSidebarCollapsed ? "xl:hidden" : ""}`}>{item.label}</span>
+        </div>
+        {!isSidebarCollapsed && item.badge && (
+          <span
+            className="text-xs tabular-nums text-ink-600"
+          >
+            {item.badge}
+          </span>
+        )}
+        {isSidebarCollapsed && item.badge && (
+          <span className="hidden xl:block absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" />
+        )}
+        {isSidebarCollapsed && (
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 hidden xl:group-hover:flex items-center px-2.5 py-1 text-xs font-semibold text-white bg-ink rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+          >
+            {item.label}
+            {item.badge && (
+              <span className="ml-1.5 text-[10px] px-1.5 py-0.2 rounded-md bg-white/20 text-white font-mono">
+                {item.badge}
+              </span>
+            )}
+          </span>
+        )}
+      </>
+    )
+
+    if (item.href) {
+      return (
+        <Link
+          key={item.key}
+          href={item.href}
+          title={item.label}
+          aria-current={isActive ? "page" : undefined}
+          className={className}
+        >
+          {content}
+        </Link>
+      )
+    }
+
+    return (
+      <button
+        key={item.key}
+        type="button"
+        onClick={item.onSelect}
+        title={item.label}
+        aria-current={isActive ? "page" : undefined}
+        className={className}
+      >
+        {content}
+      </button>
+    )
+  })
 
   return (
     <div className="min-h-screen w-full bg-white flex flex-col xl:flex-row font-sans antialiased text-ink">
@@ -433,7 +518,7 @@ export default function DashboardShell({
         suppressHydrationWarning
         className={`w-full ${
           isSidebarCollapsed ? "xl:w-20 xl:px-3 xl:overflow-visible" : "xl:w-64 2xl:w-72 xl:px-6 xl:overflow-y-auto"
-        } px-5 pt-4 pb-2 shrink-0 xl:py-6 border-b xl:border-b-0 xl:border-r border-ink-150 flex flex-col justify-between bg-white transition-all duration-300 ease-in-out xl:sticky xl:top-0 xl:h-screen xl:self-start z-30`}
+        } px-5 py-2 lg:pt-4 shrink-0 xl:py-6 border-b xl:border-b-0 xl:border-r border-ink-150 flex flex-col justify-between bg-white transition-all duration-300 ease-in-out max-lg:sticky xl:sticky top-0 xl:h-screen xl:self-start z-30`}
       >
         <div>
           {/* Brand + tombol lipat sidebar */}
@@ -442,7 +527,7 @@ export default function DashboardShell({
               isSidebarCollapsed
                 ? "xl:flex-col xl:gap-3 xl:justify-center justify-between"
                 : "justify-between"
-            } mb-3 xl:mb-8`}
+            } lg:mb-3 xl:mb-8`}
           >
             <Link
               href={computedBrandHref}
@@ -486,93 +571,21 @@ export default function DashboardShell({
                 </span>
               )}
             </button>
+
+            <PanelMenu className="-mr-3 lg:hidden" panelClassName="bg-white text-ink">
+              <nav aria-label={`Navigasi ${roleLabel}`} className="mt-2 space-y-1 px-4">
+                {daftarMenu}
+              </nav>
+              <p className="mt-auto px-8 py-6 text-xs text-ink-600">
+                &copy; {new Date().getFullYear()} SMK Negeri 13 Bandung
+              </p>
+            </PanelMenu>
           </div>
 
           {/* Navigasi utama */}
           <div className="xl:mb-7">
-            <nav ref={navRef} className="flex gap-1 overflow-x-auto xl:block xl:space-y-1 xl:overflow-visible" aria-label={`Navigasi ${roleLabel}`}>
-              {navItems.map((item) => {
-                const Icon = item.icon
-                const isActive = isItemActive(item)
-
-                const className = `group relative flex shrink-0 items-center gap-2 xl:w-full ${
-                  isSidebarCollapsed
-                    ? "xl:justify-center px-3 py-2.5"
-                    : "justify-between px-3.5 py-2.5"
-                } rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? "bg-ink-100 text-primary font-semibold"
-                    : "text-ink-600 hover:bg-ink-100 hover:text-ink"
-                }`
-
-                const content = (
-                  <>
-                    <div
-                      className={`flex items-center ${
-                        isSidebarCollapsed ? "gap-3 xl:justify-center" : "gap-3"
-                      }`}
-                    >
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isActive ? "text-primary" : "text-ink-600"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className={`whitespace-nowrap ${isSidebarCollapsed ? "xl:hidden" : ""}`}>{item.label}</span>
-                    </div>
-                    {!isSidebarCollapsed && item.badge && (
-                      <span
-                        className="text-xs tabular-nums text-ink-600"
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                    {isSidebarCollapsed && item.badge && (
-                      <span className="hidden xl:block absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" />
-                    )}
-                    {isSidebarCollapsed && (
-                      <span
-                        role="tooltip"
-                        className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 hidden xl:group-hover:flex items-center px-2.5 py-1 text-xs font-semibold text-white bg-ink rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-                      >
-                        {item.label}
-                        {item.badge && (
-                          <span className="ml-1.5 text-[10px] px-1.5 py-0.2 rounded-md bg-white/20 text-white font-mono">
-                            {item.badge}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </>
-                )
-
-                if (item.href) {
-                  return (
-                    <Link
-                      key={item.key}
-                      href={item.href}
-                      title={item.label}
-                      aria-current={isActive ? "page" : undefined}
-                      className={className}
-                    >
-                      {content}
-                    </Link>
-                  )
-                }
-
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={item.onSelect}
-                    title={item.label}
-                    aria-current={isActive ? "page" : undefined}
-                    className={className}
-                  >
-                    {content}
-                  </button>
-                )
-              })}
+            <nav ref={navRef} className="hidden gap-1 overflow-x-auto lg:flex xl:block xl:space-y-1 xl:overflow-visible" aria-label={`Navigasi ${roleLabel}`}>
+              {daftarMenu}
             </nav>
           </div>
         </div>
@@ -593,7 +606,7 @@ export default function DashboardShell({
       <main className="flex-1 min-w-0 bg-white px-5 pt-5 pb-28 sm:px-8 sm:pt-6">
         <div className="mx-auto max-w-[1180px] space-y-8">
         {/* Header: pencarian + aksi + identitas pengguna */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="relative flex items-center justify-between gap-4">
           <form onSubmit={kirimPencarian} className="flex-1 relative max-w-sm">
             <Search
               className="w-4 h-4 text-ink-600 absolute left-4 top-1/2 -translate-y-1/2"
@@ -616,7 +629,7 @@ export default function DashboardShell({
             {/* Lonceng notifikasi — datanya nyata dari /api/notifications.
                 Tombol "Pesan" dihapus karena aplikasi ini tidak punya sistem
                 pesan; sebelumnya hanya hiasan tanpa handler. */}
-            <div className="relative" ref={notifRef}>
+            <div className="sm:relative" ref={notifRef}>
               <button
                 type="button"
                 title="Notifikasi"
@@ -634,14 +647,14 @@ export default function DashboardShell({
               >
                 <Bell className="w-4 h-4" aria-hidden="true" />
                 {unread > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-white text-[10px] font-semibold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-white text-[11px] font-semibold flex items-center justify-center">
                     {unread > 9 ? "9+" : unread}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[85vw] bg-white border border-ink-150 rounded-xl shadow-lg z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+                <div className="absolute inset-x-0 top-full mt-2 sm:left-auto sm:w-80 bg-white border border-ink-150 rounded-xl shadow-lg z-50 overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-ink-150">
                     <span className="text-sm font-semibold text-ink">Notifikasi</span>
                     <div className="flex items-center gap-2">
@@ -649,7 +662,7 @@ export default function DashboardShell({
                         <button
                           type="button"
                           onClick={() => tandaiDibaca()}
-                          className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                          className="-my-2 py-2 text-xs font-semibold text-primary hover:underline cursor-pointer"
                         >
                           Tandai semua dibaca
                         </button>
@@ -659,7 +672,7 @@ export default function DashboardShell({
                         onClick={() => setNotifOpen(false)}
                         title="Tutup Notifikasi"
                         aria-label="Tutup Notifikasi"
-                        className="p-1 rounded-lg text-ink-400 hover:text-ink hover:bg-ink-100 transition cursor-pointer"
+                        className="-m-1.5 p-2.5 rounded-lg text-ink-400 hover:text-ink hover:bg-ink-100 transition cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>

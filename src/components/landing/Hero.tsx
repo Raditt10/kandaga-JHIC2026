@@ -31,9 +31,9 @@ export default function Hero() {
 
       {/* ── Slogan sekolah — di atas model ──────────────────────────── */}
       <div className="hero-slogan relative z-10 mx-auto w-full max-w-3xl px-6 text-center">
-        <p className="font-heading text-[clamp(1.35rem,3.2vw,2.35rem)] font-extrabold leading-tight tracking-tight text-ink">
+        <p className="font-heading text-[clamp(1.6rem,7.6vw,2.35rem)] font-extrabold leading-tight tracking-tight text-ink">
           Berakhlak Mulia, Kompeten,
-          <br className="hidden sm:block" />{" "}
+          <br />
           <span className="text-primary">dan Berdaya Suai</span>
         </p>
       </div>

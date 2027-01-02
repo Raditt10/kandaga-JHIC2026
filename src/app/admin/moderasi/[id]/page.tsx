@@ -173,7 +173,7 @@ export default function AdminDetailModerasiPage({ params }: PageProps) {
                   className="object-cover"
                 />
               ) : (
-                <p className="absolute inset-0 flex items-center justify-center text-sm text-ink-600">
+                <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-ink-600">
                   Siswa belum mengunggah gambar sampul
                 </p>
               )}

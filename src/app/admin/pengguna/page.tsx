@@ -4,8 +4,8 @@ import React, { useState, useEffect, useCallback } from "react"
 import AdminLayout from "@/components/admin/AdminLayout"
 import { EmptyState } from "@/components/ui/EmptyState"
 import {
-  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, LINK, Loading, Modal, Notice, PageHeader,
-  Pagination, Status, TABLE, Tabs, TD, TH,
+  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, LINK, LINK_NETRAL, Loading, Modal, Notice, PageHeader,
+  Pagination, Status, Surel, TABLE, Tabs, TD, TH,
 } from "@/components/dashboard/kit"
 
 // ─── Tipe data dari /api/admin/users ────────────────────────────────────────
@@ -348,8 +348,13 @@ export default function AdminPenggunaPage() {
                     <tr key={u.id}>
                       <td className={TD}>
                         <p className="font-medium text-ink">{u.name}</p>
-                        <p className="[overflow-wrap:anywhere] text-ink-600">{u.email}</p>
+                        <Surel>{u.email}</Surel>
                         <p className="text-ink-600 sm:hidden">{ROLE_LABELS[u.role] ?? u.roleLabel}</p>
+                        <div className="mt-1 sm:hidden">
+                          <Status tone={STATUS_AKUN[u.status]?.tone ?? "netral"}>
+                            {STATUS_AKUN[u.status]?.label ?? u.status}
+                          </Status>
+                        </div>
                       </td>
                       <td className={`${TD} hidden sm:table-cell`}>{ROLE_LABELS[u.role] ?? u.roleLabel}</td>
                       <td className={`${TD} hidden max-w-xs lg:table-cell`}>{detail(u)}</td>
@@ -360,13 +365,13 @@ export default function AdminPenggunaPage() {
                         </Status>
                       </td>
                       <td className={`${TD} text-right`}>
-                        <div className="flex flex-col items-end gap-x-4 gap-y-1 sm:flex-row sm:justify-end">
+                        <div className="flex flex-col items-end gap-4 sm:flex-row sm:justify-end">
                           <button type="button" onClick={() => handleOpenEdit(u)} className={LINK}>Ubah</button>
                           {u.status !== "nonaktif" && (
                             <button
                               type="button"
                               onClick={() => handleOpenDeactivate(u)}
-                              className="cursor-pointer text-sm font-semibold text-ink-600 hover:text-rose-600 hover:underline"
+                              className={`${LINK_NETRAL} hover:text-rose-600`}
                             >
                               Nonaktifkan
                             </button>

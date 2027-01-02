@@ -147,7 +147,7 @@ export default function AdminTrendKaryaPage() {
                       <tr key={j.code}>
                         <td className={`${TD} font-medium text-ink`}>{j.label}</td>
                         <td className={`${TD} text-right tabular-nums`}>{j.total}</td>
-                        <td className={`${TD} text-right tabular-nums`}>
+                        <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>
                           {j.approved} <span className="text-ink-600">({persen(j.approved, j.total)}%)</span>
                         </td>
                       </tr>

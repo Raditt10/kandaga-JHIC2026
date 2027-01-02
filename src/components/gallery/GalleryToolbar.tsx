@@ -69,14 +69,15 @@ export default function GalleryToolbar({
         </div>
 
         {/* Filter + Sort — kanan */}
-        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <FilterDropdown
             value={selectedMajor}
             onChange={onSelectMajor}
             options={majorOptions as unknown as Array<{ value: FilterMajor; label: string }>}
-            align="right"
+            className="min-w-0 flex-auto sm:flex-none"
+            buttonClassName="w-full justify-between sm:w-auto"
           />
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-ink-500">
             <SlidersHorizontal className="w-3.5 h-3.5" />
           </div>
           <FilterDropdown
@@ -85,6 +86,8 @@ export default function GalleryToolbar({
             options={sortOptions as unknown as Array<{ value: SortOption; label: string }>}
             icon={null}
             align="right"
+            className="min-w-0 flex-auto sm:flex-none"
+            buttonClassName="w-full justify-between sm:w-auto"
           />
         </div>
       </div>

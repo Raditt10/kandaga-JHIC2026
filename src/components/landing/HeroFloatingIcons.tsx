@@ -28,7 +28,7 @@ import { useEffect, useRef, useState } from "react";
  *   404       left:11%, top:88%
  *   database  left:88%, top:90%
  *
- * Mobile <640px: maks 5 ikon (hideMobile=true pada 5 sisanya).
+ * Di bawah 1024px seluruh lapisan ini disembunyikan (lihat hero.css).
  * Semua aria-hidden="true".
  */
 
@@ -43,25 +43,24 @@ interface IconDef {
   opacity: number;
   duration: number;
   delay: number;
-  hideMobile: boolean;
 }
 
 const ICONS: IconDef[] = [
   /* ── Zona Atas ── */
-  { key: "code-top",    id: "code",     left: "14%",  top: "14%", size: 36, opacity: 0.78, duration: 7.2, delay: 0.3,  hideMobile: false },
-  { key: "flask-top",   id: "flask",    left: "85%",  top: "13%", size: 34, opacity: 0.72, duration: 6.8, delay: 1.1,  hideMobile: false },
-  { key: "wifi-top",    id: "wifi",     left: "22%",  top: "26%", size: 30, opacity: 0.62, duration: 7.9, delay: 2.0,  hideMobile: true  },
-  { key: "api-top",     id: "api",      left: "76%",  top: "27%", size: 32, opacity: 0.65, duration: 8.1, delay: 0.7,  hideMobile: true  },
+  { key: "code-top",    id: "code",     left: "14%",  top: "14%", size: 36, opacity: 0.78, duration: 7.2, delay: 0.3 },
+  { key: "flask-top",   id: "flask",    left: "85%",  top: "13%", size: 34, opacity: 0.72, duration: 6.8, delay: 1.1 },
+  { key: "wifi-top",    id: "wifi",     left: "22%",  top: "26%", size: 30, opacity: 0.62, duration: 7.9, delay: 2.0 },
+  { key: "api-top",     id: "api",      left: "76%",  top: "27%", size: 32, opacity: 0.65, duration: 8.1, delay: 0.7 },
 
   /* ── Zona Samping Stage ── */
-  { key: "molecule-s",  id: "molecule", left: "8%",   top: "52%", size: 38, opacity: 0.80, duration: 6.5, delay: 0.0,  hideMobile: false },
-  { key: "keyboard-s",  id: "keyboard", left: "5%",   top: "68%", size: 40, opacity: 0.70, duration: 8.4, delay: 1.8,  hideMobile: true  },
-  { key: "ethernet-s",  id: "ethernet", left: "93%",  top: "58%", size: 36, opacity: 0.75, duration: 6.9, delay: 0.9,  hideMobile: false },
-  { key: "globe-s",     id: "globe",    left: "90%",  top: "74%", size: 34, opacity: 0.68, duration: 7.6, delay: 2.5,  hideMobile: true  },
+  { key: "molecule-s",  id: "molecule", left: "8%",   top: "52%", size: 38, opacity: 0.80, duration: 6.5, delay: 0.0 },
+  { key: "keyboard-s",  id: "keyboard", left: "5%",   top: "68%", size: 40, opacity: 0.70, duration: 8.4, delay: 1.8 },
+  { key: "ethernet-s",  id: "ethernet", left: "93%",  top: "58%", size: 36, opacity: 0.75, duration: 6.9, delay: 0.9 },
+  { key: "globe-s",     id: "globe",    left: "90%",  top: "74%", size: 34, opacity: 0.68, duration: 7.6, delay: 2.5 },
 
   /* ── Zona Bawah ── */
-  { key: "404-bot",     id: "404",      left: "11%",  top: "88%", size: 36, opacity: 0.58, duration: 9.0, delay: 0.5,  hideMobile: true  },
-  { key: "database-bot",id: "database", left: "88%",  top: "90%", size: 32, opacity: 0.60, duration: 8.6, delay: 1.5,  hideMobile: true  },
+  { key: "404-bot",     id: "404",      left: "11%",  top: "88%", size: 36, opacity: 0.58, duration: 9.0, delay: 0.5 },
+  { key: "database-bot",id: "database", left: "88%",  top: "90%", size: 32, opacity: 0.60, duration: 8.6, delay: 1.5 },
 ];
 
 /* ── SVG Ikon Inline ──────────────────────────────────────────────── */
@@ -183,9 +182,7 @@ export default function HeroFloatingIcons() {
         return (
           <span
             key={icon.key}
-            className={`hero-floating-icon${
-              icon.hideMobile ? " hero-icon-hide-mobile" : ""
-            }${paused ? " hero-floating-icon--paused" : ""}`}
+            className={`hero-floating-icon${paused ? " hero-floating-icon--paused" : ""}`}
             style={{
               left:     icon.left,
               right:    icon.right,

@@ -123,7 +123,7 @@ function BarisRiwayat({ item, onReplied }: { item: RiwayatItem; onReplied: () =>
         {perluBalas && <FormBalasan id={item.id} onSent={onReplied} />}
 
         <details>
-          <summary className="cursor-pointer text-sm text-ink-600 hover:text-ink">Pesan yang dikirim</summary>
+          <summary className="-my-2 cursor-pointer py-2 text-sm text-ink-600 hover:text-ink">Pesan yang dikirim</summary>
           <div className="mt-3"><Quote label={formatDate(item.createdAt)}>{item.pesan}</Quote></div>
         </details>
       </div>

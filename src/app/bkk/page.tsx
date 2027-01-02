@@ -50,8 +50,8 @@ function Antrian({
           {baris.slice(0, BARIS).map((b) => (
             <li key={b.id} className="flex items-baseline justify-between gap-4 px-5 py-3.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-ink">{b.utama}</p>
-                <p className="truncate text-sm text-ink-600">{b.kedua}</p>
+                <p className="text-sm sm:truncate font-medium text-ink">{b.utama}</p>
+                <p className="text-sm sm:truncate text-ink-600">{b.kedua}</p>
               </div>
               <span className="shrink-0 text-sm text-ink-600">{tanggal(b.waktu)}</span>
             </li>

@@ -16,7 +16,7 @@ import Link from "next/link";
 import BKKLayout from "@/components/bkk/BKKLayout";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
-  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, H2, INPUT, LABEL, LINK, Loading, Modal, Notice, PageHeader,
+  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, H2, INPUT, LABEL, LINK, LINK_BAHAYA, Loading, Modal, Notice, PageHeader,
   Quote, Status, TABLE, Tabs, TD, TH,
 } from "@/components/dashboard/kit";
 
@@ -255,7 +255,7 @@ function KartuLamaran({
   return (
     <li className="space-y-4 px-5 py-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div>
+        <div className="min-w-0">
           <Link href={`/siswa/${student.userId}`} className="text-sm font-semibold text-ink hover:text-primary hover:underline">
             {student.user.name}
           </Link>
@@ -383,7 +383,7 @@ export default function BKKLowonganPage() {
                       <th className={`${TH} hidden md:table-cell`}>Program</th>
                       <th className={`${TH} hidden lg:table-cell`}>Batas pendaftaran</th>
                       <th className={`${TH} hidden sm:table-cell`}>Pelamar</th>
-                      <th className={TH}>Status</th>
+                      <th className={`${TH} hidden sm:table-cell`}>Status</th>
                       <th className={TH} aria-label="Aksi"></th>
                     </tr>
                   </thead>
@@ -391,11 +391,13 @@ export default function BKKLowonganPage() {
                     {items.map((l) => {
                       const lewat = l.deadline !== null && new Date(l.deadline) < new Date();
                       const s = STATUS_LOWONGAN[lewat ? "tutup" : l.status];
+                      const status = <Status tone={s?.tone ?? "netral"}>{lewat ? "Lewat batas" : s?.label ?? l.status}</Status>;
                       return (
                         <tr key={l.id}>
                           <td className={TD}>
                             <p className="font-medium text-ink">{l.role}</p>
                             <p className="text-ink-600">{l.company}</p>
+                            <div className="mt-1 sm:hidden">{status}</div>
                           </td>
                           <td className={`${TD} hidden md:table-cell`}>
                             <p>{l.type}{l.location && `, ${l.location}`}</p>
@@ -403,17 +405,15 @@ export default function BKKLowonganPage() {
                           </td>
                           <td className={`${TD} hidden lg:table-cell`}>{l.deadline ? formatDate(l.deadline) : "Tanpa batas"}</td>
                           <td className={`${TD} hidden tabular-nums sm:table-cell`}>{l.applications.length}</td>
-                          <td className={TD}>
-                            <Status tone={s?.tone ?? "netral"}>{lewat ? "Lewat batas" : s?.label ?? l.status}</Status>
-                          </td>
+                          <td className={`${TD} hidden sm:table-cell`}>{status}</td>
                           <td className={`${TD} text-right`}>
-                            <div className="flex flex-col items-end gap-x-4 gap-y-1 sm:flex-row sm:justify-end">
+                            <div className="flex flex-col items-end gap-4 sm:flex-row sm:justify-end">
                               <button type="button" onClick={() => setModal(l)} className={LINK}>Ubah</button>
                               {l.applications.length === 0 && (
                                 <button
                                   type="button"
                                   onClick={() => hapus(l)}
-                                  className="cursor-pointer text-sm font-semibold text-rose-600 hover:underline"
+                                  className={LINK_BAHAYA}
                                 >
                                   Hapus
                                 </button>

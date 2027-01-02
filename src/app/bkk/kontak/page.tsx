@@ -22,7 +22,7 @@ import { TUJUAN_MINAT as TUJUAN_LABEL } from "@/lib/status-minat";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Modal, Notice,
-  PageHeader, Quote, Status, TABLE, Tabs, TD, TH,
+  PageHeader, Quote, Status, Surel, TABLE, Tabs, TD, TH,
 } from "@/components/dashboard/kit";
 
 // ── Tipe ───────────────────────────────────────────────────────────────────
@@ -365,7 +365,7 @@ export default function BKKKontakPage() {
                   <th className={TH}>Perusahaan</th>
                   <th className={`${TH} hidden sm:table-cell`}>Karya dan siswa</th>
                   <th className={`${TH} hidden lg:table-cell`}>Tujuan</th>
-                  <th className={TH}>Status</th>
+                  <th className={`${TH} hidden sm:table-cell`}>Status</th>
                   <th className={`${TH} hidden md:table-cell`}>Masuk</th>
                   <th className={TH} aria-label="Aksi"></th>
                 </tr>
@@ -373,23 +373,28 @@ export default function BKKKontakPage() {
               <tbody className="divide-y divide-ink-150">
                 {items.map((item) => {
                   const s = STATUS_MAP[item.status];
+                  const status = (
+                    <>
+                      <Status tone={s.tone}>{s.label}</Status>
+                      {item.balasan && !isFinal(item.status) && (
+                        <p className="text-ink-600">Klarifikasi sudah dibalas</p>
+                      )}
+                    </>
+                  );
                   return (
                     <tr key={item.id}>
                       <td className={TD}>
                         <p className="font-medium text-ink">{item.perusahaan.nama}</p>
-                        <p className="[overflow-wrap:anywhere] text-ink-600">{item.perusahaan.email}</p>
+                        <Surel>{item.perusahaan.email}</Surel>
+                        <p className="mt-1 sm:hidden">{item.karya.title}, {item.karya.siswaNama}</p>
+                        <div className="mt-1 sm:hidden">{status}</div>
                       </td>
                       <td className={`${TD} hidden sm:table-cell`}>
                         <p>{item.karya.title}</p>
                         <p className="text-ink-600">{item.karya.siswaNama}</p>
                       </td>
                       <td className={`${TD} hidden lg:table-cell`}>{TUJUAN_LABEL[item.tujuan] ?? item.tujuan}</td>
-                      <td className={TD}>
-                        <Status tone={s.tone}>{s.label}</Status>
-                        {item.balasan && !isFinal(item.status) && (
-                          <p className="text-ink-600">Klarifikasi sudah dibalas</p>
-                        )}
-                      </td>
+                      <td className={`${TD} hidden sm:table-cell`}>{status}</td>
                       <td className={`${TD} hidden whitespace-nowrap md:table-cell`}>{daysAgo(item.createdAt)}</td>
                       <td className={`${TD} text-right`}>
                         <button type="button" onClick={() => setSelectedId(item.id)} className={LINK}>

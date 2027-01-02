@@ -96,7 +96,7 @@ export default function FAQSection() {
           <motion.a
             variants={revealUp}
             href="mailto:bkk@smkn13bandung.sch.id"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark group"
+            className="mt-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-primary hover:text-primary-dark group"
           >
             <span>Hubungi BKK</span>
             <Image

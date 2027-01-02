@@ -93,11 +93,13 @@ function BenefitItem({ b }: { b: Benefit }) {
           </div>
 
           <motion.button
-            className="mt-0.5 flex-shrink-0 rounded-full p-1 text-ink-300 transition-colors hover:text-primary"
+            className="-mx-2 -mb-2 -mt-1.5 flex-shrink-0 rounded-full p-3 text-ink-300 transition-colors hover:text-primary"
             onHoverStart={() => setShowTooltip(true)}
             onHoverEnd={() => setShowTooltip(false)}
             onFocus={() => setShowTooltip(true)}
             onBlur={() => setShowTooltip(false)}
+            // Safari di iPhone tidak memfokuskan tombol yang diketuk.
+            onClick={(e) => e.currentTarget.focus()}
             aria-label={`Detail: ${b.title}`}
             whileHover={{ scale: 1.15 }}
           >

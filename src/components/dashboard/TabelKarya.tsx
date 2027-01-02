@@ -53,7 +53,7 @@ export default function TabelKarya<T extends Baris>({
             <th className={`${TH} hidden lg:table-cell`}>Pembimbing</th>
             <th className={`${TH} hidden md:table-cell`}>Diajukan</th>
             <th className={`${TH} hidden lg:table-cell`}>Nilai</th>
-            <th className={TH}>Status</th>
+            <th className={`${TH} hidden sm:table-cell`}>Status</th>
             <th className={TH} aria-label="Aksi"></th>
           </tr>
         </thead>
@@ -71,6 +71,7 @@ export default function TabelKarya<T extends Baris>({
                       {p.category}
                       <span className="sm:hidden">, {p.studentName}</span>
                     </p>
+                    <div className="mt-1 sm:hidden"><StatusKarya status={p.status} /></div>
                   </div>
                 </div>
               </td>
@@ -81,7 +82,7 @@ export default function TabelKarya<T extends Baris>({
               <td className={`${TD} hidden lg:table-cell`}>{p.advisorName || "—"}</td>
               <td className={`${TD} hidden whitespace-nowrap md:table-cell`}>{tanggalKarya(p.submittedAt)}</td>
               <td className={`${TD} hidden tabular-nums lg:table-cell`}>{p.score ?? "—"}</td>
-              <td className={`${TD} sm:whitespace-nowrap`}><StatusKarya status={p.status} /></td>
+              <td className={`${TD} hidden whitespace-nowrap sm:table-cell`}><StatusKarya status={p.status} /></td>
               <td className={`${TD} text-right`}>{aksi(p)}</td>
             </tr>
           ))}

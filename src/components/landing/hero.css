@@ -186,6 +186,16 @@
   z-index: 0;
 }
 
+.hero-rings svg {
+  position: absolute;
+  width: max(130%, 1000px);
+  height: max(130%, 1000px);
+  max-width: none;
+  bottom: -15%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 /* ── Glow Tengah ──────────────────────────────────────────────────── */
 .hero-center-glow {
   position: absolute;
@@ -392,7 +402,8 @@
   left: 50%;
   transform: translateX(-50%);
   width: min(92%, 820px);
-  max-width: calc(100vw - 28px);
+  /* Sisi kanannya tidak masuk ke bawah tombol chat. */
+  max-width: calc(100vw - 14rem);
   z-index: 10;
   pointer-events: auto;
 }
@@ -416,7 +427,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
   padding: clamp(6px, 0.8vw, 10px) clamp(4px, 1vw, 14px);
   position: relative;
@@ -449,7 +459,7 @@
   font-family: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.90);
-  font-size: clamp(0.62rem, 1.05vw, 0.82rem);
+  font-size: clamp(0.6875rem, 1.05vw, 0.82rem);
   line-height: 1.25;
   margin-top: clamp(2px, 0.4vw, 5px);
   display: -webkit-box;
@@ -512,47 +522,62 @@
 
 /* ── Responsif ────────────────────────────────────────────────────── */
 
-@media (min-width: 640px) and (max-width: 1023px) {
-  .hero-floating-icon:nth-child(5) {
+/* Di lebar ini bilah jurusan menabrak ikon zona bawah, yaitu dua terakhir di ICONS. */
+@media (max-width: 1179px) {
+  .hero-floating-icon:nth-last-child(-n + 2) {
     display: none;
   }
 }
 
-/* Tablet 640–1023px */
+/*
+ * Di bawah 1024px hero setinggi isinya dan model mengikuti lebar layar. Dengan
+ * tinggi selayar penuh, model kecil menempel di dasar dan tengahnya kosong.
+ */
 @media (max-width: 1023px) {
   .hero-root {
-    --d: clamp(180px, 26vw, 300px);
-    padding-top: clamp(80px, 9vw, 108px);
+    --d: min(50vw, 56svh);
+    padding-top: 108px;
+    min-height: 0;
   }
-  .hero-text-block {
-    padding: 0 1.25rem 0;
+  /* Tidak ada sisi kosong untuk ikon; di sini ia menimpa slogan dan model. */
+  .hero-icons-layer {
+    display: none;
+  }
+  /* Pusat radar tepat di belakang siswa tengah. */
+  .hero-rings svg {
+    width: calc(var(--d) * 3.4);
+    height: calc(var(--d) * 3.4);
+    bottom: calc(var(--d) * -0.95);
+  }
+  /* Hero berakhir di tengah layar, jadi potongan bawah model dipudarkan ke putih. */
+  .hero-stage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 4rem;
+    background: linear-gradient(to top, #ffffff, transparent);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .hero-majors-bar-wrap {
+    max-width: calc(100vw - 28px);
   }
 }
 
-/* Mobile < 640px */
 @media (max-width: 639px) {
   .hero-root {
-    --d: clamp(95px, 34vw, 170px);
-    --overlap: calc(var(--d) * -0.20);
-    padding-top: 108px;
-    min-height: 100svh;
+    /* Suku ketiga mengecilkan model di layar pendek (iPhone SE) supaya bilah jurusan tetap di atas tombol chat. */
+    --d: min(60vw, 56svh, max(50vw, 89svh - 295px));
   }
-  .hero-circle-enter-wrap--center {
-    margin-left:  calc(var(--d) * -0.44);
-    margin-right: calc(var(--d) * -0.44);
+  /* Kolom mengikuti isinya supaya "Kimia Analisis" tidak menabrak garis pemisah. */
+  .hero-major-col {
+    flex-basis: auto;
+    min-width: min-content;
   }
-  .hero-text-block {
-    padding: 0 1rem 0;
+  .hero-major-code {
+    font-size: 0.875rem;
   }
-  .hero-shadow-left,
-  .hero-shadow-right {
-    filter: blur(38px);
-  }
-  .hero-icon-hide-mobile {
-    display: none;
-  }
-  .hero-floating-icon:nth-child(5),
-  .hero-floating-icon:nth-child(7) {
-    display: none;
+  .hero-major-name {
+    -webkit-line-clamp: 3;
   }
 }

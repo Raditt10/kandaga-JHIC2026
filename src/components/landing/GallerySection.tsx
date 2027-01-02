@@ -115,7 +115,7 @@ function DeckCard({
     >
       <motion.div
         style={{ rotate: isActive ? dragRotate : 0 }}
-        className="relative h-60 w-44 overflow-hidden rounded-2xl shadow-2xl md:h-72 md:w-52"
+        className="relative h-72 w-52 overflow-hidden rounded-2xl shadow-2xl"
       >
         <Image
           src={card.src}
@@ -127,7 +127,7 @@ function DeckCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
         {card.tag && (
-          <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-xs font-medium text-ink shadow">
+          <span className="absolute left-3 top-3 whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-medium text-ink shadow">
             {card.tag}
           </span>
         )}
@@ -144,7 +144,7 @@ function DeckCard({
                 {card.title}
               </p>
             </motion.div>
-            <div className="absolute right-3 top-3 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
+            <div className="absolute right-3 top-3 rounded-full bg-black/40 px-2 py-1 text-xs font-medium text-white backdrop-blur">
               Lihat →
             </div>
           </>
@@ -164,7 +164,7 @@ function DeckSkeleton() {
         return (
           <div
             key={offset}
-            className="absolute h-60 w-44 md:h-72 md:w-52 rounded-2xl bg-ink-150 animate-pulse"
+            className="absolute h-72 w-52 rounded-2xl bg-ink-150 animate-pulse"
             style={{
               transform: `translateX(${s.x}px) scale(${s.scale}) rotate(${s.rotate}deg)`,
               zIndex: s.zIndex,
@@ -287,6 +287,8 @@ export default function GallerySection() {
           options={GALLERY_FILTERS}
           defaultValue="Semua"
           onChange={(val) => setActiveFilter(val)}
+          // Di HP satu baris yang digeser; kalau turun baris, bilah yang menempel ini menutupi sepertiga layar.
+          className="no-scrollbar max-sm:-mx-6 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-6 max-sm:py-1"
         />
       </div>
 
@@ -362,12 +364,13 @@ export default function GallerySection() {
                   </svg>
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center">
                   {cards.map((_, i) => (
                     <button
                       key={i}
                       onClick={() => { setActiveIndex(i); handleUserInteraction() }}
                       aria-label={`Kartu ${i + 1}`}
+                      className="p-2"
                     >
                       {/* Warna lewat kelas, bukan nilai inline, supaya ikut
                           tema gelap (lihat pemetaan `bg-[#8B1A2F]` di globals.css). */}
@@ -396,7 +399,7 @@ export default function GallerySection() {
                 </button>
               </div>
 
-              <p className="text-xs text-ink-300 select-none">
+              <p className="text-xs text-ink-600 select-none">
                 Geser kartu atau klik untuk melihat detail
               </p>
 
@@ -434,7 +437,7 @@ export default function GallerySection() {
             </p>
             <a
               href={activeCard.href}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-dark group"
+              className="mt-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-primary hover:text-primary-dark group"
             >
               <span>Read More</span>
               <Image

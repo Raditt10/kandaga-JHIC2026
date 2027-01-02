@@ -17,6 +17,7 @@ export interface FilterDropdownProps<T extends string = string> {
   label?: string
   placeholder?: string
   className?: string
+  /** Bawaannya rata kiri di HP dan rata kanan di layar yang lebih lebar. */
   align?: "left" | "right"
   disabled?: boolean
   size?: "sm" | "md"
@@ -31,7 +32,7 @@ export function FilterDropdown<T extends string = string>({
   label,
   placeholder = "Pilih filter",
   className = "",
-  align = "right",
+  align,
   disabled = false,
   size = "md",
   icon: TriggerIcon = null,
@@ -80,7 +81,7 @@ export function FilterDropdown<T extends string = string>({
       : "px-3.5 py-2 text-sm rounded-lg gap-2"
 
   return (
-    <div ref={dropdownRef} className={`relative inline-block text-left ${className}`}>
+    <div ref={dropdownRef} className={`relative inline-block w-fit text-left ${className}`}>
       {/* Trigger Button */}
       <button
         type="button"
@@ -125,8 +126,15 @@ export function FilterDropdown<T extends string = string>({
       {isOpen && (
         <div
           role="listbox"
+          // Menu yang melewati tepi layar sempit digeser kembali ke dalam.
+          ref={(el) => {
+            if (!el) return
+            const { left, right } = el.getBoundingClientRect()
+            const lebih = Math.min(0, left - 8) || Math.max(0, right + 8 - document.documentElement.clientWidth)
+            if (lebih) el.style.translate = `${-lebih}px`
+          }}
           className={`absolute ${
-            align === "left" ? "left-0" : "right-0"
+            align ? (align === "left" ? "left-0" : "right-0") : "left-0 sm:left-auto sm:right-0"
           } mt-1.5 z-40 min-w-[200px] max-w-xs rounded-xl border border-ink-150 bg-white p-1.5 shadow-lg animate-in fade-in zoom-in-95 duration-150`}
         >
           <div data-lenis-prevent="true" className="space-y-0.5 max-h-60 overflow-y-auto">

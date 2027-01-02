@@ -135,16 +135,16 @@ export default async function StudentProfilePage({ params }: Props) {
         {/* ── Breadcrumb ── */}
         <div className="border-b border-ink-150 bg-[#FBF9F6]">
           <div className="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-ink-600">
-              <Link href="/" className="hover:text-ink transition-colors">Beranda</Link>
+            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-ink-600">
+              <Link href="/" className="-my-2 py-2 hover:text-ink transition-colors">Beranda</Link>
               <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
-              <Link href="/gallery" className="hover:text-ink transition-colors">Galeri Karya</Link>
+              <Link href="/gallery" className="-my-2 py-2 hover:text-ink transition-colors">Galeri Karya</Link>
               <ChevronRight className="w-3.5 h-3.5 text-ink-400" />
               <span className="font-semibold text-ink">{student.name}</span>
             </nav>
             <Link
               href="/gallery"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
+              className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
             >
               <IkonKembali className="w-4 h-4" />
               Kembali ke Galeri
@@ -220,7 +220,7 @@ export default async function StudentProfilePage({ params }: Props) {
 
         {/* ── Projects Section ── */}
         <section className="mx-auto max-w-7xl px-6 py-12">
-          <div className="flex items-center justify-between gap-4 mb-8">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div>
               <span className="text-xs font-semibold tracking-wider text-[#8B1A2F] uppercase">
                 KATALOG KARYA
@@ -251,7 +251,7 @@ export default async function StudentProfilePage({ params }: Props) {
           )}
 
           {/* Recruiter callout */}
-          <div className="mt-16 p-8 rounded-3xl bg-gradient-to-r from-[#FBF9F6] to-white border border-ink-200 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xs">
+          <div className="mt-16 p-8 rounded-3xl bg-gradient-to-r from-[#FBF9F6] to-white border border-ink-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-xs">
             <div className="space-y-1">
               <h3 className="font-heading text-lg font-bold text-ink">
                 Tertarik Merekrut atau Berkolaborasi dengan Siswa Ini?

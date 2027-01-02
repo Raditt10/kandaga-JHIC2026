@@ -8,7 +8,7 @@
 import React from "react"
 import Image from "next/image"
 import {
-  BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Notice, PageHeader,
+  BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, LINK_NETRAL, Loading, Notice, PageHeader,
 } from "@/components/dashboard/kit"
 import { ACCEPT_GAMBAR } from "@/lib/upload-types"
 import { getInitials } from "@/lib/avatar"
@@ -92,7 +92,7 @@ export default function ProfileForm({
           <input ref={fileInputRef} type="file" accept={ACCEPT_GAMBAR} className="hidden" onChange={onPhotoSelect} />
           {editing ? (
             <div>
-              <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <div className="flex flex-wrap gap-x-5 gap-y-4">
                 <button type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()} className={LINK}>
                   {uploading ? "Mengunggah…" : "Ganti foto"}
                 </button>
@@ -100,7 +100,7 @@ export default function ProfileForm({
                   type="button"
                   disabled={uploading}
                   onClick={onPhotoDelete}
-                  className="cursor-pointer text-sm font-semibold text-ink-600 hover:underline"
+                  className={LINK_NETRAL}
                 >
                   Hapus foto
                 </button>
@@ -109,8 +109,8 @@ export default function ProfileForm({
             </div>
           ) : (
             <div className="min-w-0">
-              <h2 className="truncate font-heading text-lg font-semibold text-ink">{name}</h2>
-              <p className="truncate text-sm text-ink-600">{email}</p>
+              <h2 className="break-words font-heading text-lg font-semibold text-ink">{name}</h2>
+              <p className="break-words text-sm text-ink-600">{email}</p>
             </div>
           )}
         </div>

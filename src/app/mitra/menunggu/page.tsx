@@ -128,7 +128,7 @@ export default function MitraMenungguPage() {
   return (
     <div
       suppressHydrationWarning
-      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans overflow-hidden"
+      className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 pb-24 sm:p-6 lg:p-8 font-sans overflow-hidden"
     >
       <LatarAuth />
 
@@ -199,11 +199,11 @@ export default function MitraMenungguPage() {
 
             {/* Stepper / Timeline Card */}
             <div className="bg-zinc-50/80 rounded-2xl border border-zinc-200/80 p-4 sm:p-5 mb-5 space-y-3.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
                   Progres Verifikasi Akun
                 </h2>
-                <span className="text-[11px] font-semibold text-zinc-400">
+                <span className="shrink-0 text-[11px] font-semibold text-zinc-500">
                   {liveStatus === "disetujui" ? "4 dari 4 Selesai" : liveStatus === "ditolak" ? "Dihentikan" : "Tahap 2 dari 4"}
                 </span>
               </div>
@@ -291,22 +291,22 @@ export default function MitraMenungguPage() {
             </div>
 
             {/* Support / BKK Contact Box */}
-            <div className="rounded-xl border border-zinc-200 bg-white p-3.5 text-xs text-zinc-600 mb-6 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-zinc-200 bg-white p-3.5 text-xs text-zinc-600 mb-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center text-zinc-600 shrink-0">
                   <Mail className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <span className="font-semibold text-zinc-800 block text-[11px]">Ada kendala verifikasi?</span>
+                  <span className="font-semibold text-zinc-800 block">Ada kendala verifikasi?</span>
                   <a
                     href="mailto:bkk@smkn13bandung.sch.id"
-                    className="text-[11px] text-[#a61743] hover:underline font-medium"
+                    className="-mb-1.5 inline-block py-1.5 text-[#a61743] hover:underline font-medium"
                   >
                     bkk@smkn13bandung.sch.id
                   </a>
                 </div>
               </div>
-              <span className="text-[10px] text-zinc-400 bg-zinc-50 px-2 py-1 rounded-md border border-zinc-100 shrink-0">
+              <span className="max-sm:ml-9 text-[11px] text-zinc-500 bg-zinc-50 px-2 py-1 rounded-md border border-zinc-100 shrink-0">
                 08.00–15.00 WIB
               </span>
             </div>
