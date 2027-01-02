@@ -1,256 +1,184 @@
-<div align="center">
+<p align="center">
+  <img src=".github/banner.webp" alt="Kandaga, etalase karya siswa SMKN 13 Bandung" width="100%">
+</p>
 
-<img src="./.github/banner.svg" alt="Kandaga banner" width="100%" />
+<p align="center">
+  <a href="#tampilan">Tampilan</a> ·
+  <a href="#cara-kerja">Cara kerja</a> ·
+  <a href="#peran-pengguna">Peran pengguna</a> ·
+  <a href="#menjalankan-di-komputer">Menjalankan</a> ·
+  <a href="#konfigurasi">Konfigurasi</a> ·
+  <a href="#tim">Tim</a>
+</p>
 
-**Etalase digital untuk memamerkan karya siswa SMKN 13 Bandung yang sudah dikurasi, dan menghubungkannya dengan industri lewat BKK.**
+# Kandaga
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![React](https://img.shields.io/badge/React-19-20232A?style=flat&logo=react&logoColor=61DAFB)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat&logo=prisma&logoColor=white)](https://www.prisma.io)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+Kandaga adalah portofolio resmi karya siswa SMKN 13 Bandung. Setiap karya ditinjau guru sebelum tampil di galeri, lalu perusahaan dapat menjangkau siswanya melalui Bursa Kerja Khusus (BKK).
 
-Project kompetisi **JHIC 2026** · **Tim Ijin Tampil** · SMKN 13 Bandung
+Karya siswa SMK sering berakhir sebagai berkas yang tercecer dan sulit ditemukan pihak luar. Kandaga mengumpulkannya di satu tempat untuk tiga program keahlian: Rekayasa Perangkat Lunak (RPL), Teknik Komputer dan Jaringan (TKJ), serta Kimia Analisis.
 
-</div>
+Dibuat oleh Tim Ijin Tampil untuk JHIC 2026.
 
----
+## Tampilan
 
-## Daftar Isi
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/tampilan-galeri.webp" alt="Halaman galeri berisi kartu karya siswa yang sudah diverifikasi"><br>
+      <b>Galeri publik</b><br>
+      Hanya karya yang lolos kurasi yang tampil di sini.
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/tampilan-jurusan.webp" alt="Halaman jurusan Rekayasa Perangkat Lunak"><br>
+      <b>Halaman jurusan</b><br>
+      Profil program keahlian beserta karya siswanya.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/tampilan-kurasi.webp" alt="Dashboard kurasi berisi tabel karya dan statusnya"><br>
+      <b>Kurasi karya</b><br>
+      Status, pembimbing, dan nilai setiap karya dalam satu tabel.
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/tampilan-katalog.webp" alt="Katalog karya di dashboard perusahaan dengan tombol Ajukan Minat"><br>
+      <b>Katalog perusahaan</b><br>
+      Mitra mencari karya, menyimpannya, dan mengajukan minat.
+    </td>
+  </tr>
+</table>
 
-- [Tentang Project](#tentang-project)
-- [Preview](#preview)
-- [Peran Pengguna](#peran-pengguna)
-- [Fitur Utama](#fitur-utama)
-- [Alur Inti](#alur-inti)
-- [Tech Stack](#tech-stack)
-- [Struktur Project](#struktur-project)
-- [Memulai](#memulai)
-- [Environment Variables](#environment-variables)
-- [Scripts](#scripts)
-- [Deployment](#deployment)
-- [Dokumentasi](#dokumentasi)
-- [Tim](#tim)
-- [Lisensi](#lisensi)
+Semua halaman menyesuaikan layar HP, tablet, dan desktop.
 
-## Tentang Project
+<p align="center">
+  <img src=".github/tampilan-hp.webp" alt="Beranda, menu, galeri, dan dashboard siswa di layar HP" width="100%">
+</p>
 
-Karya siswa SMK sering berakhir sebagai berkas yang tercecer dan sulit ditemukan oleh pihak luar. **Kandaga** mengubahnya menjadi portofolio resmi yang dikurasi sekolah dan dapat ditelusuri oleh industri.
+<sub>Tangkapan layar memakai data contoh.</sub>
 
-- **Siswa** mendapat ruang publikasi yang diakui sekolah.
-- **Guru pembimbing** mendapat alur kurasi yang tercatat.
-- **Perusahaan mitra** mendapat jalur resmi menuju talenta terverifikasi melalui Bursa Kerja Khusus (BKK).
+## Cara kerja
 
-Platform ini mencakup tiga program keahlian: **Rekayasa Perangkat Lunak (RPL)**, **Teknik Komputer & Jaringan (TKJ)**, dan **Kimia Analisis**.
+1. **Unggah.** Siswa mengirim karya beserta foto, deskripsi, dan alat yang dipakai. Karya belum tampil di galeri.
+2. **Kurasi.** Guru menyetujui, meminta revisi, atau menolak. Permintaan revisi dan penolakan wajib disertai catatan.
+3. **Tayang.** Karya yang disetujui masuk ke galeri publik. Guru dapat menambahkan badge apresiasi.
+4. **Terhubung.** Perusahaan yang sudah diverifikasi mengajukan minat magang atau rekrutmen. BKK meninjaunya, lalu meneruskannya ke siswa.
 
-## Preview
+Perusahaan tidak menghubungi siswa secara langsung. Alur lengkapnya ada di [`docs/alur/alurKarya.md`](docs/alur/alurKarya.md).
 
-<div align="center">
+## Peran pengguna
 
-<img src="./.github/preview.svg" alt="Preview: Landing Page, Halaman Jurusan, Masuk, dan Kemitraan BKK" width="100%" />
+| Peran | Yang dapat dilakukan |
+|-------|----------------------|
+| Siswa | Mengunggah dan memperbaiki karya, memantau hasil kurasi, dan melamar magang lewat BKK. |
+| Guru | Meninjau karya jurusannya serta memberi nilai, catatan, dan badge. |
+| BKK | Memverifikasi perusahaan, meninjau permintaan kontak, membuka lowongan magang, dan mengelola mitra. |
+| Perusahaan | Mencari dan menyimpan karya, mengajukan minat, dan memantau riwayat permintaan. |
+| Admin | Mengelola pengguna, kurasi karya, dan pendaftaran mitra, serta memantau tren karya. |
 
-</div>
+Pengunjung tanpa akun dapat melihat galeri dan halaman jurusan, serta bertanya ke KALA, asisten obrolan seputar sekolah dan Kandaga.
 
-## Peran Pengguna
+## Teknologi
 
-| Peran | Akses Utama |
-|-------|-------------|
-| **Siswa** | Mengunggah karya, mengelola portofolio dan profil, memantau status kurasi. |
-| **Guru** | Meninjau antrean karya jurusannya, menyetujui atau menolak dengan catatan, memberi badge. |
-| **BKK** | Memverifikasi perusahaan mitra dan meneruskan minat perusahaan ke siswa dan guru. |
-| **Perusahaan** | Menelusuri katalog karya, menyimpan karya, dan mengirim minat rekrutmen atau PKL. |
-| **Admin** | Mengelola pengguna, moderasi konten, pendaftaran mitra, tren karya, dan pengaturan sistem. |
+| Bagian | Teknologi |
+|--------|-----------|
+| Aplikasi | Next.js 16 (App Router), React 19, TypeScript |
+| Tampilan | Tailwind CSS 4, Motion, GSAP, Lenis |
+| Data | PostgreSQL, Prisma 6, Redis (opsional) |
+| Login | NextAuth.js 4 dengan kata sandi, Google, atau GitHub |
+| Lainnya | Socket.IO, Google Gemini, Nodemailer |
 
-## Fitur Utama
+## Menjalankan di komputer
 
-| Fitur | Deskripsi |
-|-------|-----------|
-| **Galeri Karya Terverifikasi** | Hanya karya yang lolos kurasi guru yang tampil di galeri publik, lengkap dengan media, fitur utama, dan tools yang dipakai. |
-| **Halaman Jurusan** | Profil tiap program keahlian beserta karya siswanya. |
-| **Kemitraan BKK** | Alur lima langkah: daftar akun perusahaan → verifikasi BKK → akses katalog → kirim minat → BKK meneruskan ke siswa dan guru. |
-| **Badge Apresiasi** | Lapisan penghargaan terpisah dari persetujuan, misalnya *Terpilih*, *Unggulan*, *Juara Lomba*, dan *Diminati Industri*. |
-| **Notifikasi Real-Time** | Pembaruan status kurasi dan profil dikirim lewat Socket.IO. |
-| **Asisten AI** | Chat widget berbasis Google Gemini yang menjawab pertanyaan seputar sekolah dan platform, dengan jawaban cadangan lokal bila API tidak tersedia. |
-| **Login Fleksibel** | Email dan kata sandi (bcryptjs), atau OAuth Google dan GitHub lewat NextAuth. |
-| **Caching** | Halaman publik memakai ISR, dan data yang sering diakses di-cache di Redis. |
+Siapkan Node.js 20.9 atau lebih baru dan satu database PostgreSQL kosong.
 
-## Alur Inti
-
-Seluruh fitur lain bergantung pada alur kurasi karya berikut:
-
-```text
-Siswa unggah karya ─▶ status: pending (belum tampil di galeri)
-                          │
-              Guru jurusan meninjau antrean
-                 ┌────────┴────────┐
-             Disetujui          Ditolak + catatan
-                 │                  │
-      Tampil di galeri publik   Siswa revisi & kirim ulang
-                 │
-     (opsional) Guru / BKK memberi badge
+```bash
+git clone --depth 1 https://github.com/Raditt10/kandaga-JHIC2026.git
+cd kandaga-JHIC2026
+npm install
 ```
 
-Detail lengkap ada di [`docs/alur/alurKarya.md`](docs/alur/alurKarya.md).
+Buat file `.env` di folder proyek:
 
-## Tech Stack
-
-| Layer | Teknologi |
-|-------|-----------|
-| Framework | Next.js 16 (App Router), React 19 |
-| Bahasa | TypeScript 5 |
-| Styling | Tailwind CSS 4 |
-| Animasi | Motion, GSAP, Lenis |
-| Autentikasi | NextAuth.js v4, bcryptjs |
-| Database | PostgreSQL + Prisma ORM 6 |
-| Cache | Redis (ioredis) |
-| Real-time | Socket.IO |
-| AI | Google Gemini (`@google/genai`) |
-| Server | Custom Node server (`server.js`) dengan PM2 |
-
-## Struktur Project
-
-```text
-kandaga/
-├── src/
-│   ├── app/
-│   │   ├── admin/          # Dashboard admin
-│   │   ├── bkk/            # Dashboard koordinator BKK
-│   │   ├── company/        # Dashboard perusahaan mitra
-│   │   ├── student/        # Dashboard siswa
-│   │   ├── teacher/        # Dashboard guru
-│   │   ├── mitra/          # Pendaftaran & info kemitraan
-│   │   ├── gallery/        # Galeri karya publik
-│   │   ├── jurusan/        # Halaman program keahlian
-│   │   ├── siswa/          # Profil publik siswa
-│   │   ├── auth/           # Login & registrasi
-│   │   └── api/            # Route handler REST
-│   ├── components/         # Komponen UI per domain
-│   ├── lib/                # Auth, Prisma, Redis, Socket, util
-│   ├── data/               # Data statis
-│   └── types/              # Tipe TypeScript
-├── prisma/
-│   ├── schema.prisma       # Skema database (19 model)
-│   ├── migrations/         # Riwayat migrasi
-│   └── seed*.ts            # Data demo
-├── public/                 # Aset statis
-├── scripts/                # Utilitas pengelolaan akun & cache
-├── docs/                   # Dokumentasi alur & pitch deck
-└── server.js               # Server produksi Next.js + Socket.IO
+```env
+DATABASE_URL="postgresql://USER:KATA_SANDI@localhost:5432/kandaga"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="hasil dari: openssl rand -base64 32"
 ```
 
-## Memulai
+Siapkan database, lalu jalankan:
 
-### Prasyarat
+```bash
+npx prisma generate
+npx prisma migrate deploy
+npm run db:seed
+npm run dev
+```
 
-- Node.js 20 atau lebih baru
-- PostgreSQL
-- Redis (opsional, untuk caching)
+Buka [http://localhost:3000](http://localhost:3000).
 
-### Instalasi
+> [!WARNING]
+> `npm run db:seed` menghapus seluruh isi database sebelum mengisi data contoh. Jangan menjalankannya di server.
 
-1. **Clone repository**
+### Akun contoh
 
-   ```bash
-   git clone https://github.com/Raditt10/Kandaga-JHIC2026.git
-   cd Kandaga-JHIC2026
-   ```
-
-2. **Install dependensi**
-
-   ```bash
-   npm install
-   ```
-
-3. **Buat file `.env`** di root project dan isi variabel pada bagian [Environment Variables](#environment-variables).
-
-4. **Siapkan database**
-
-   ```bash
-   npx prisma migrate deploy
-   npm run db:seed
-   ```
-
-5. **Jalankan server development**
-
-   ```bash
-   npm run dev
-   ```
-
-   Buka [http://localhost:3000](http://localhost:3000).
-
-### Akun Demo
-
-Setelah seeding, akun berikut tersedia dengan kata sandi `password123`:
+Semua akun memakai kata sandi `password123` dan hanya untuk pengembangan lokal.
 
 | Peran | Email |
 |-------|-------|
 | Siswa | `siswa@smkn13bdg.sch.id` |
 | Guru | `guru@smkn13bdg.sch.id` |
 | BKK | `bkk@smkn13bdg.sch.id` |
-| Admin | `admin@smkn13bdg.sch.id` |
 | Perusahaan | `hr@mitrainovasi.co.id` |
+| Admin | `admin@smkn13bdg.sch.id` |
 
-> Akun ini hanya untuk pengembangan lokal. Jangan jalankan seed di server produksi.
+## Konfigurasi
 
-## Environment Variables
+Tiga variabel di contoh `.env` di atas wajib diisi. Selebihnya opsional:
 
-| Variabel | Wajib | Keterangan |
-|----------|:-----:|------------|
-| `DATABASE_URL` | Ya | Connection string PostgreSQL. |
-| `NEXTAUTH_URL` | Ya | URL dasar aplikasi, misalnya `http://localhost:3000`. |
-| `NEXTAUTH_SECRET` | Ya | Secret untuk menandatangani sesi NextAuth. |
-| `NEXT_PUBLIC_SITE_URL` | Produksi | URL publik untuk metadata, sitemap, dan robots. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Tidak | Login dengan Google. |
-| `GITHUB_ID` / `GITHUB_SECRET` | Tidak | Login dengan GitHub. |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | Tidak | Asisten AI. Tanpa ini, chat memakai jawaban lokal. |
-| `REDIS_URL` | Tidak | Bawaan `redis://127.0.0.1:6379`. |
-| `PORT` / `HOSTNAME` | Tidak | Dipakai `server.js` saat produksi. |
+| Variabel | Kegunaan |
+|----------|----------|
+| `NEXT_PUBLIC_SITE_URL` | Alamat publik untuk metadata, sitemap, dan robots. Isi saat aplikasi sudah online. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Verifikasi email dan reset kata sandi. Tanpa ini, keduanya nonaktif. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login dengan Google. |
+| `GITHUB_ID`, `GITHUB_SECRET` | Login dengan GitHub. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Jawaban KALA. Tanpa ini, KALA memakai jawaban bawaan. |
+| `REDIS_URL` | Cache. Tanpa Redis, cache disimpan di memori. |
+| `PORT`, `HOSTNAME` | Dipakai `npm start`. Bawaannya `30000` dan `0.0.0.0`. |
 
-## Scripts
-
-| Perintah | Fungsi |
-|----------|--------|
-| `npm run dev` | Server development |
-| `npm run build` | Build produksi (webpack) |
-| `npm start` | Jalankan server produksi lewat `server.js` |
-| `npm run lint` | Cek kode dengan ESLint |
-| `npm run db:seed` | Isi database dengan data demo |
-
-## Deployment
-
-Aplikasi berjalan di satu VPS dengan custom server `server.js`, yang menggabungkan Next.js dan Socket.IO dalam satu proses dan kompatibel dengan PM2.
+## Menjalankan di server
 
 ```bash
 npm run build
 PORT=3000 npm start
 ```
 
-> `next.config.ts` membatasi build ke satu worker (`cpus: 1`) agar hemat memori. Pada VPS dengan RAM 4 GB, pastikan swap cukup supaya build tidak dihentikan oleh OOM killer.
+`npm start` menjalankan `server.js`, yang melayani Next.js dan Socket.IO dalam satu proses.
+
+Di server, isi `NEXTAUTH_SECRET` dengan nilai acak yang baru. Nilai ini melindungi sesi login semua akun.
+
+## Struktur folder
+
+```text
+src/app/          Halaman dan API, dikelompokkan per peran
+src/components/   Komponen tampilan
+src/lib/          Login, database, cache, email, dan fungsi bersama
+src/proxy.ts      Pembatas akses halaman per peran
+prisma/           Skema, migrasi, dan data contoh
+public/           Gambar dan aset statis
+docs/             Dokumentasi
+server.js         Server produksi
+```
 
 ## Dokumentasi
 
-- [`docs/alur/alurKarya.md`](docs/alur/alurKarya.md) — alur unggah, kurasi, dan tayang karya
-- [`docs/audit-pra-deploy.md`](docs/audit-pra-deploy.md) — audit sebelum deploy
-- [`docs/deck/isi-pitch-deck-kandaga.md`](docs/deck/isi-pitch-deck-kandaga.md) — isi pitch deck beserta data terukur
+- [Alur unggah, kurasi, dan tayang karya](docs/alur/alurKarya.md)
+- [Audit sebelum deploy](docs/audit-pra-deploy.md)
+- [Isi pitch deck](docs/deck/isi-pitch-deck-kandaga.md)
 
 ## Tim
 
-**Tim Ijin Tampil** - SMKN 13 Bandung
-
-| Anggota |
-|---------|
-| Raffaditya S. |
-| M. Dzakwan M.A. |
-| Abdurraffa M.A. |
-| Sakinah Q.D. |
-| Dean S.S. |
+Tim Ijin Tampil, SMKN 13 Bandung: Raffaditya S., M. Dzakwan M.A., Abdurraffa M.A., Sakinah Q.D., dan Dean S.S.
 
 ## Lisensi
 
-Didistribusikan di bawah lisensi MIT. Lihat [LICENSE](LICENSE) untuk detail.
-
-<div align="center">
-<sub>Dibuat untuk JHIC 2026.</sub>
-</div>
+[MIT](LICENSE)
