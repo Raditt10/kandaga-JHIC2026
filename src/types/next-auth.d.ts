@@ -32,6 +32,8 @@ declare module "next-auth" {
 
 declare module "next-auth/jwt" {
   interface JWT {
+    /** Sidik kata sandi saat login, lihat `sidikSandi` di auth-options */
+    sidikSandi?:         string
     id?:                 string
     role?:               string
     username?:           string

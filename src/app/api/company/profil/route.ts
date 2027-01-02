@@ -114,6 +114,12 @@ export async function PATCH(req: Request) {
         content: `${updated.name} memperbaiki pengajuannya dan menunggu verifikasi ulang.`,
       })
       await audit({ userId, action: "company.ajukan_ulang", entity: "companies", entityId: userId })
+    } else if (dokumenBaru && updated.verificationStatus === "disetujui") {
+      await notifyBkk({
+        type: "verifikasi",
+        title: "Dokumen mitra diganti",
+        content: `${updated.name} mengganti dokumen legalitasnya setelah disetujui.`,
+      })
     }
 
     return NextResponse.json({

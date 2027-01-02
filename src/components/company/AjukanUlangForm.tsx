@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { AUTH_BUTTON, AUTH_INPUT } from "@/components/auth/AuthCard"
+import { pilihanBidang } from "@/lib/bidang-usaha"
 import { ACCEPT_DOKUMEN } from "@/lib/upload-types"
 
 /** Alasan penolakan BKK + formulir perbaikan untuk perusahaan yang ditolak. */
@@ -13,6 +14,8 @@ export default function AjukanUlangForm() {
   const userId = session?.user?.id
   const [alasan, setAlasan] = useState<string | null>(null)
   const [nama, setNama] = useState("")
+  const [bidang, setBidang] = useState("")
+  const [bidangLama, setBidangLama] = useState<string | null>(null)
   const [dokumen, setDokumen] = useState<File | null>(null)
   const [dokumenLama, setDokumenLama] = useState<string | null>(null)
   const [siap, setSiap] = useState(false)
@@ -36,6 +39,8 @@ export default function AjukanUlangForm() {
         if (data.verificationStatus !== "ditolak") return lanjut(data.verificationStatus)
         setAlasan(data.catatanVerifikasi)
         setNama(data.namaPerusahaan)
+        setBidang(data.bidang ?? "")
+        setBidangLama(data.bidang)
         setDokumenLama(data.dokumenUrl)
         setSiap(true)
       })
@@ -51,6 +56,7 @@ export default function AjukanUlangForm() {
       const body = new FormData()
       body.set("ajukanUlang", "1")
       body.set("namaPerusahaan", nama)
+      body.set("bidang", bidang)
       if (dokumen) body.set("dokumen", dokumen)
       const res = await fetch("/api/company/profil", { method: "PATCH", body })
       const data = await res.json()
@@ -82,6 +88,24 @@ export default function AjukanUlangForm() {
           className={AUTH_INPUT}
           required
         />
+      </div>
+      <div>
+        <label htmlFor="bidang-usaha" className="block text-xs font-semibold text-zinc-700 mb-1.5">
+          Bidang Usaha
+        </label>
+        <select
+          id="bidang-usaha"
+          value={bidang}
+          onChange={(e) => setBidang(e.target.value)}
+          className={AUTH_INPUT}
+        >
+          <option value="">Pilih bidang usaha (opsional)</option>
+          {pilihanBidang(bidangLama).map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
       </div>
       <div>
         <label htmlFor="dokumen-legalitas" className="block text-xs font-semibold text-zinc-700 mb-1.5">

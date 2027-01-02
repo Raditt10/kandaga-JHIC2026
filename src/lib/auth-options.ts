@@ -13,6 +13,7 @@
  *   - src/app/api/student/projects/[id]/route.ts
  */
 
+import { createHash } from "crypto"
 import { cookies } from "next/headers"
 import { NextAuthOptions, getServerSession } from "next-auth"
 import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google"
@@ -52,6 +53,10 @@ async function tautkanGoogle(userId: string, email: string): Promise<"ok" | "dip
     return "gagal"
   }
 }
+
+/** Disimpan di token; berubah saat kata sandi diganti, sehingga sesi lama berakhir. */
+const sidikSandi = (passwordHash: string) =>
+  createHash("sha256").update(passwordHash).digest("base64url")
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET || "kandaga-dev-secret-2026",
@@ -111,6 +116,7 @@ export const authOptions: NextAuthOptions = {
           email:              user.email,
           role,
           verificationStatus, // null untuk non-company
+          sidikSandi:         sidikSandi(user.passwordHash),
         }
       },
     }),
@@ -157,14 +163,12 @@ export const authOptions: NextAuthOptions = {
 
     // Simpan id, role, username & status verifikasi ke JWT saat login
     async jwt({ token, user, account, trigger }) {
-      const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
-
       if (user) {
         const userEmail = (user.email || "").toLowerCase().trim()
 
         if ((account?.provider === "google" || account?.provider === "github") && userEmail) {
           try {
-            const select = { id: true, role: true, email: true, name: true, emailPending: true } as const
+            const select = { id: true, role: true, email: true, name: true, emailPending: true, passwordHash: true } as const
             const isGoogle = account.provider === "google"
 
             // Tautan Google didahulukan: itu dibuktikan lewat Google, sedangkan `email`
@@ -201,9 +205,11 @@ export const authOptions: NextAuthOptions = {
                 where: { id: dbUser.id },
                 data: { emailPending: false, passwordHash: "" },
               })
+              dbUser.passwordHash = ""
             }
 
             token.id = dbUser.id
+            token.sidikSandi = sidikSandi(dbUser.passwordHash)
             token.role = normalizeRole(dbUser.role)
             token.email = dbUser.email
             token.name = dbUser.name
@@ -230,6 +236,22 @@ export const authOptions: NextAuthOptions = {
         token.name               = user.name
         token.username           = ((user as { username?: string }).username ?? user.name) ?? undefined
         token.verificationStatus = (user as { verificationStatus?: string | null }).verificationStatus ?? null
+        token.sidikSandi         = (user as { sidikSandi?: string }).sidikSandi
+        return token
+      }
+
+      // Melempar error membuat NextAuth menganggap sesi tidak ada dan menghapus cookie-nya.
+      if (!token.id || !token.sidikSandi) throw new Error("Sesi lama, perlu masuk lagi.")
+      const pemilik = await prisma.users
+        .findUnique({ where: { id: token.id }, select: { passwordHash: true } })
+        // Gangguan database tidak boleh mengeluarkan semua orang.
+        .catch((e) => {
+          console.error("Gagal memeriksa sesi:", e)
+          return undefined
+        })
+      if (pemilik === null) throw new Error("Akun sesi ini sudah tidak ada.")
+      if (pemilik && sidikSandi(pemilik.passwordHash) !== token.sidikSandi) {
+        throw new Error("Kata sandi sudah diganti, perlu masuk lagi.")
       }
 
       // `update()` dari client: status verifikasi bisa berubah selama sesi masih aktif.
@@ -239,23 +261,6 @@ export const authOptions: NextAuthOptions = {
           select: { verificationStatus: true },
         })
         token.verificationStatus = comp?.verificationStatus ?? null
-      }
-
-      // Self-healing: jika token.id bukan UUID (misal session Google 21 digit yang sudah aktif), perbaiki ke UUID DB
-      if (token && token.email && (!token.id || !UUID_REGEX.test(String(token.id)))) {
-        try {
-          const dbUser = await prisma.users.findFirst({
-            where: { email: String(token.email).toLowerCase().trim() },
-            select: { id: true, role: true, name: true },
-          })
-          if (dbUser) {
-            token.id = dbUser.id
-            token.role = normalizeRole(dbUser.role)
-            if (!token.name) token.name = dbUser.name
-          }
-        } catch (healErr) {
-          console.error("JWT token UUID repair error:", healErr)
-        }
       }
 
       return token

@@ -21,17 +21,7 @@ import {
   Building2, Briefcase, FileText, ShieldCheck,
   CheckCircle2, AlertCircle, Loader2, Save, XCircle,
 } from "lucide-react";
-
-const BIDANG_OPTIONS = [
-  "Teknologi Informasi",
-  "Manufaktur & Industri",
-  "Kimia & Farmasi",
-  "Telekomunikasi & Jaringan",
-  "Pendidikan & Pelatihan",
-  "Energi & Utilitas",
-  "Konstruksi & Infrastruktur",
-  "Lainnya",
-];
+import { pilihanBidang } from "@/lib/bidang-usaha";
 
 type ProfilData = {
   namaKontak:         string;
@@ -237,7 +227,7 @@ export default function ProfilPage() {
                   className="w-full pl-10 pr-4 py-3 rounded-xl border border-ink-150 text-sm bg-ink-100/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition appearance-none"
                 >
                   <option value="">— Pilih bidang usaha (opsional) —</option>
-                  {BIDANG_OPTIONS.map((b) => (
+                  {pilihanBidang(profil?.bidang).map((b) => (
                     <option key={b} value={b}>{b}</option>
                   ))}
                 </select>
