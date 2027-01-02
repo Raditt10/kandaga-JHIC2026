@@ -437,6 +437,13 @@ export default function MitraReviewView({ userId, origin }: MitraReviewViewProps
                     </div>
                   </div>
 
+                  {isPending && mitra.catatanVerifikasi && (
+                    <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50 text-xs text-amber-800 leading-relaxed">
+                      <p className="font-bold">Pengajuan ulang. Alasan penolakan sebelumnya:</p>
+                      <p className="mt-1">{mitra.catatanVerifikasi}</p>
+                    </div>
+                  )}
+
                   {isPending ? (
                     <div className="space-y-2.5">
                       <button

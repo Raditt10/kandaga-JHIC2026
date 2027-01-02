@@ -295,6 +295,10 @@ export default function AccountSettings() {
     }
     setSimpanPassword(true)
     const { ok, data } = await kirim({ passwordLama, passwordBaru })
+    if (ok && akun) {
+      // Mengganti kata sandi mengakhiri semua sesi, termasuk yang ini.
+      await signIn("credentials", { identifier: akun.email, password: passwordBaru, redirect: false })
+    }
     setSimpanPassword(false)
     setPesanPassword({
       ok,
