@@ -168,7 +168,7 @@ export const authOptions: NextAuthOptions = {
 
         if ((account?.provider === "google" || account?.provider === "github") && userEmail) {
           try {
-            const select = { id: true, role: true, email: true, name: true, emailPending: true, passwordHash: true } as const
+            const select = { id: true, role: true, email: true, name: true, emailPending: true, passwordHash: true, status: true } as const
             const isGoogle = account.provider === "google"
 
             // Tautan Google didahulukan: itu dibuktikan lewat Google, sedangkan `email`
@@ -197,6 +197,8 @@ export const authOptions: NextAuthOptions = {
                 data: { googleEmail: userEmail },
               })
             }
+
+            if (dbUser.status !== "aktif") throw new Error("Akun tidak aktif.")
 
             if (dbUser.emailPending) {
               // Pemilik email baru terbukti sekarang, jadi kata sandi dari pendaftar
@@ -227,6 +229,7 @@ export const authOptions: NextAuthOptions = {
             return token
           } catch (err) {
             console.error("OAuth DB sync error:", err)
+            throw err
           }
         }
 
@@ -243,13 +246,15 @@ export const authOptions: NextAuthOptions = {
       // Melempar error membuat NextAuth menganggap sesi tidak ada dan menghapus cookie-nya.
       if (!token.id || !token.sidikSandi) throw new Error("Sesi lama, perlu masuk lagi.")
       const pemilik = await prisma.users
-        .findUnique({ where: { id: token.id }, select: { passwordHash: true } })
+        .findUnique({ where: { id: token.id }, select: { passwordHash: true, status: true } })
         // Gangguan database tidak boleh mengeluarkan semua orang.
         .catch((e) => {
           console.error("Gagal memeriksa sesi:", e)
           return undefined
         })
-      if (pemilik === null) throw new Error("Akun sesi ini sudah tidak ada.")
+      if (pemilik === null || (pemilik && pemilik.status !== "aktif")) {
+        throw new Error("Akun sesi ini sudah tidak ada atau dinonaktifkan.")
+      }
       if (pemilik && sidikSandi(pemilik.passwordHash) !== token.sidikSandi) {
         throw new Error("Kata sandi sudah diganti, perlu masuk lagi.")
       }

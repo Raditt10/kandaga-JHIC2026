@@ -40,7 +40,10 @@ function LoginFormContent() {
   const [identifier, setIdentifier] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState("")
+  // NextAuth mengirim kode error lewat URL bila login Google gagal.
+  const [error, setError] = useState(
+    searchParams.get("error") ? "Login gagal atau akun Anda tidak aktif. Coba lagi atau hubungi administrator." : ""
+  )
   const [loading, setLoading] = useState(false)
   const [belumVerifikasi, setBelumVerifikasi] = useState(false)
   const [info, setInfo] = useState("")
