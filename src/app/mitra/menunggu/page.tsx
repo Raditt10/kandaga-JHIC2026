@@ -116,19 +116,6 @@ export default function MitraMenungguPage() {
     return () => clearInterval(interval);
   }, [isAllowed, pollVerificationStatus]);
 
-  // Handler jika user ingin membatalkan/mendaftarkan akun baru
-  const handleResetRegistration = () => {
-    try {
-      localStorage.removeItem("kandaga_mitra_registration");
-      sessionStorage.removeItem("mitra_pendaftaran_berhasil");
-      sessionStorage.removeItem("mitra_user_id");
-      sessionStorage.removeItem("mitra_nama_perusahaan");
-    } catch {
-      // ignore
-    }
-    router.replace("/mitra/daftar");
-  };
-
   if (isAllowed !== true) {
     return (
       <div className="min-h-screen w-full bg-[#a61743] flex items-center justify-center">
@@ -374,13 +361,12 @@ export default function MitraMenungguPage() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               ) : liveStatus === "ditolak" ? (
-                <button
-                  type="button"
-                  onClick={handleResetRegistration}
-                  className="w-full bg-[#a61743] hover:bg-[#8B1A2F] text-white py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center shadow-xs cursor-pointer text-center"
+                <Link
+                  href="/auth/login"
+                  className="w-full bg-[#a61743] hover:bg-[#8B1A2F] text-white py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center shadow-xs text-center"
                 >
-                  <span>Daftar Ulang Akun Mitra</span>
-                </button>
+                  Masuk untuk Memperbaiki Pengajuan
+                </Link>
               ) : (
                 <Link
                   href="/"

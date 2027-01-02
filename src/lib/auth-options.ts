@@ -156,7 +156,7 @@ export const authOptions: NextAuthOptions = {
     },
 
     // Simpan id, role, username & status verifikasi ke JWT saat login
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
       const UUID_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 
       if (user) {
@@ -230,6 +230,15 @@ export const authOptions: NextAuthOptions = {
         token.name               = user.name
         token.username           = ((user as { username?: string }).username ?? user.name) ?? undefined
         token.verificationStatus = (user as { verificationStatus?: string | null }).verificationStatus ?? null
+      }
+
+      // `update()` dari client: status verifikasi bisa berubah selama sesi masih aktif.
+      if (trigger === "update" && token.role === "company" && token.id) {
+        const comp = await prisma.company.findUnique({
+          where: { userId: String(token.id) },
+          select: { verificationStatus: true },
+        })
+        token.verificationStatus = comp?.verificationStatus ?? null
       }
 
       // Self-healing: jika token.id bukan UUID (misal session Google 21 digit yang sudah aktif), perbaiki ke UUID DB
