@@ -38,18 +38,15 @@ export async function GET() {
         lastName,
         fullName: user.name,
         email: user.email,
-        phone: (cachedProfile?.phone as string) || "0812-9988-1313",
-        gender: (cachedProfile?.gender as string) || "male",
-        adminId: (cachedProfile?.adminId as string) || "ADM-13-BANDUNG",
+        phone: (cachedProfile?.phone as string) || "",
+        adminId: (cachedProfile?.adminId as string) || "",
         division: "Pusat Data & Sistem Informasi Sekolah",
         school: "SMK Negeri 13 Bandung",
         country: "Indonesia",
         address:
           (cachedProfile?.address as string) ||
           "Jl. Soekarno-Hatta No. 584, Sekejati, Buahbatu, Kota Bandung, Jawa Barat 40286",
-        bio:
-          (cachedProfile?.bio as string) ||
-          "Administrator Utama Platform Digital Kandaga SMKN 13 Bandung. Mengelola tata kelola akses sistem, verifikasi kurasi karya, dan audit integrasi digital sekolah.",
+        bio: (cachedProfile?.bio as string) || "",
         photoUrl: (() => {
           const raw = cachedAvatar || (cachedProfile?.photoUrl as string);
           return raw && !raw.includes("/images/admin.webp") && !raw.startsWith("/images/") ? raw : null;

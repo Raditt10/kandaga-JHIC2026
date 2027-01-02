@@ -19,30 +19,22 @@ interface TeacherProfileState {
   lastName: string
   email: string
   phone: string
-  gender: "male" | "female"
   nip: string
-  majorName: string
   majorFullName: string
-  school: string
-  country: string
   address: string
   bio: string
   photoUrl: string
 }
 
-const DEFAULT_TEACHER_PROFILE: TeacherProfileState = {
-  firstName: "Ahmad",
-  lastName: "Hidayat",
-  email: "guru.pembimbing@smkn13bdg.sch.id",
-  phone: "0812-3456-7890",
-  gender: "male",
-  nip: "198205122008011005",
-  majorName: "RPL",
-  majorFullName: "Rekayasa Perangkat Lunak",
-  school: "SMK Negeri 13 Bandung",
-  country: "Indonesia",
-  address: "Jl. Soekarno-Hatta No. 584, Sekejati, Kec. Buahbatu, Kota Bandung, Jawa Barat 40286",
-  bio: "Guru pembimbing tugas akhir dan kurator portofolio riset laboratorium SMKN 13 Bandung dengan spesialisasi rekayasa perangkat lunak dan arsitektur database.",
+const KOSONG: TeacherProfileState = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  nip: "",
+  majorFullName: "",
+  address: "",
+  bio: "",
   photoUrl: "/images/guru.webp",
 }
 
@@ -50,8 +42,8 @@ export default function TeacherProfileView() {
   const { data: session } = useSession()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [form, setForm] = useState<TeacherProfileState>(DEFAULT_TEACHER_PROFILE)
-  const [initialForm, setInitialForm] = useState<TeacherProfileState>(DEFAULT_TEACHER_PROFILE)
+  const [form, setForm] = useState<TeacherProfileState>(KOSONG)
+  const [initialForm, setInitialForm] = useState<TeacherProfileState>(KOSONG)
   const [isEditing, setIsEditing] = useState(false)
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -71,34 +63,30 @@ export default function TeacherProfileView() {
     const loadRemote = async () => {
       try {
         const res = await fetch("/api/teacher/profil")
-        if (res.ok) {
-          const data = await res.json()
-          if (data.profile && mounted) {
-            const merged: TeacherProfileState = {
-              firstName: data.profile.firstName || (session?.user?.name ? session.user.name.split(" ")[0] : DEFAULT_TEACHER_PROFILE.firstName),
-              lastName: data.profile.lastName || (session?.user?.name ? session.user.name.split(" ").slice(1).join(" ") : DEFAULT_TEACHER_PROFILE.lastName),
-              email: data.profile.email || session?.user?.email || DEFAULT_TEACHER_PROFILE.email,
-              phone: data.profile.phone || DEFAULT_TEACHER_PROFILE.phone,
-              gender: (data.profile.gender as "male" | "female") || DEFAULT_TEACHER_PROFILE.gender,
-              nip: data.profile.nip || DEFAULT_TEACHER_PROFILE.nip,
-              majorName: data.profile.majorName || DEFAULT_TEACHER_PROFILE.majorName,
-              majorFullName: data.profile.majorFullName || DEFAULT_TEACHER_PROFILE.majorFullName,
-              school: data.profile.school || DEFAULT_TEACHER_PROFILE.school,
-              country: "Indonesia",
-              address: data.profile.address || DEFAULT_TEACHER_PROFILE.address,
-              bio: data.profile.bio || DEFAULT_TEACHER_PROFILE.bio,
-              photoUrl: data.profile.photoUrl || DEFAULT_TEACHER_PROFILE.photoUrl,
-            }
-            setForm(merged)
-            setInitialForm(merged)
-            writeUserCache(TEACHER_PROFILE_CACHE_BASE, userId, merged)
-            if (merged.photoUrl) {
-              writeUserCache(AVATAR_CACHE_BASE, userId, merged.photoUrl)
-            }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const data = await res.json()
+        if (data.profile && mounted) {
+          const merged: TeacherProfileState = {
+            firstName: data.profile.firstName ?? "",
+            lastName: data.profile.lastName ?? "",
+            email: data.profile.email ?? "",
+            phone: data.profile.phone ?? "",
+            nip: data.profile.nip ?? "",
+            majorFullName: data.profile.majorFullName ?? "",
+            address: data.profile.address ?? "",
+            bio: data.profile.bio ?? "",
+            photoUrl: data.profile.photoUrl || KOSONG.photoUrl,
+          }
+          setForm(merged)
+          setInitialForm(merged)
+          writeUserCache(TEACHER_PROFILE_CACHE_BASE, userId, merged)
+          if (merged.photoUrl) {
+            writeUserCache(AVATAR_CACHE_BASE, userId, merged.photoUrl)
           }
         }
       } catch (err) {
         console.warn("Could not fetch remote teacher profile:", err)
+        if (mounted) setSaveMessage({ type: "error", text: "Gagal memuat profil. Muat ulang halaman ini." })
       }
     }
 
@@ -106,7 +94,7 @@ export default function TeacherProfileView() {
     return () => {
       mounted = false
     }
-  }, [session])
+  }, [session?.user?.id])
 
   // Berlangganan event Socket.IO pembaruan avatar
   useEffect(() => {

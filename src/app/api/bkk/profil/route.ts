@@ -38,18 +38,15 @@ export async function GET() {
         lastName,
         fullName: user.name,
         email: user.email,
-        phone: (cachedProfile?.phone as string) || "0813-8899-7766",
-        gender: (cachedProfile?.gender as string) || "female",
-        nip: (cachedProfile?.nip as string) || "198503152010012008",
+        phone: (cachedProfile?.phone as string) || "",
+        nip: (cachedProfile?.nip as string) || "",
         unitName: "Bursa Kerja Khusus & Kemitraan Industri",
         school: "SMK Negeri 13 Bandung",
         country: "Indonesia",
         address:
           (cachedProfile?.address as string) ||
           "Jl. Soekarno-Hatta No. 584, Sekejati, Buahbatu, Kota Bandung, Jawa Barat 40286",
-        bio:
-          (cachedProfile?.bio as string) ||
-          "Koordinator Bursa Kerja Khusus (BKK) SMKN 13 Bandung. Memfasilitasi hubungan kemitraan industri, verifikasi akun perusahaan, dan penyaluran kerja serta magang siswa.",
+        bio: (cachedProfile?.bio as string) || "",
         photoUrl: (() => {
           const raw = cachedAvatar || (cachedProfile?.photoUrl as string);
           return raw && !raw.includes("/images/bkk.webp") && !raw.startsWith("/images/") ? raw : null;

@@ -15,7 +15,6 @@ import {
   ExternalLink,
   Building2,
   ChevronRight,
-  Briefcase,
   AlertCircle,
 } from "lucide-react"
 
@@ -28,7 +27,6 @@ interface StudentData {
   class: string
   generation: number
   bio: string | null
-  currentCareer: string | null
   photoUrl: string | null
   majorName: string
   majorFullName: string
@@ -193,13 +191,6 @@ export default async function StudentProfilePage({ params }: Props) {
                   <p className="mt-2 text-sm sm:text-base text-ink-600 font-medium">
                     Angkatan {student.generation} &bull; NIS: {student.nis} &bull; SMKN 13 Bandung
                   </p>
-
-                  {student.currentCareer && (
-                    <div className="mt-3 flex items-center gap-2 text-xs sm:text-sm text-ink-700 font-medium">
-                      <Briefcase className="w-4 h-4 text-[#8B1A2F] shrink-0" />
-                      {student.currentCareer}
-                    </div>
-                  )}
                 </div>
               </div>
 

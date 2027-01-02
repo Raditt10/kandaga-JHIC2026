@@ -19,28 +19,22 @@ interface BKKProfileState {
   lastName: string
   email: string
   phone: string
-  gender: "male" | "female"
   nip: string
   unitName: string
-  school: string
-  country: string
   address: string
   bio: string
   photoUrl: string
 }
 
-const DEFAULT_BKK_PROFILE: BKKProfileState = {
-  firstName: "Siti",
-  lastName: "Nurhaliza",
-  email: "bkk@smkn13bdg.sch.id",
-  phone: "0813-8899-7766",
-  gender: "female",
-  nip: "198503152010012008",
-  unitName: "Bursa Kerja Khusus & Kemitraan Industri",
-  school: "SMK Negeri 13 Bandung",
-  country: "Indonesia",
-  address: "Jl. Soekarno-Hatta No. 584, Sekejati, Kec. Buahbatu, Kota Bandung, Jawa Barat 40286",
-  bio: "Koordinator Bursa Kerja Khusus (BKK) SMKN 13 Bandung. Memfasilitasi hubungan kemitraan industri, verifikasi akun perusahaan, dan penyaluran kerja serta magang siswa.",
+const KOSONG: BKKProfileState = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  nip: "",
+  unitName: "",
+  address: "",
+  bio: "",
   photoUrl: "/images/bkk.webp",
 }
 
@@ -48,8 +42,8 @@ export default function BKKProfileView() {
   const { data: session } = useSession()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [form, setForm] = useState<BKKProfileState>(DEFAULT_BKK_PROFILE)
-  const [initialForm, setInitialForm] = useState<BKKProfileState>(DEFAULT_BKK_PROFILE)
+  const [form, setForm] = useState<BKKProfileState>(KOSONG)
+  const [initialForm, setInitialForm] = useState<BKKProfileState>(KOSONG)
   const [isEditing, setIsEditing] = useState(false)
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -69,33 +63,30 @@ export default function BKKProfileView() {
     const loadRemote = async () => {
       try {
         const res = await fetch("/api/bkk/profil")
-        if (res.ok) {
-          const data = await res.json()
-          if (data.profile && mounted) {
-            const merged: BKKProfileState = {
-              firstName: data.profile.firstName || (session?.user?.name ? session.user.name.split(" ")[0] : DEFAULT_BKK_PROFILE.firstName),
-              lastName: data.profile.lastName || (session?.user?.name ? session.user.name.split(" ").slice(1).join(" ") : DEFAULT_BKK_PROFILE.lastName),
-              email: data.profile.email || session?.user?.email || DEFAULT_BKK_PROFILE.email,
-              phone: data.profile.phone || DEFAULT_BKK_PROFILE.phone,
-              gender: (data.profile.gender as "male" | "female") || DEFAULT_BKK_PROFILE.gender,
-              nip: data.profile.nip || DEFAULT_BKK_PROFILE.nip,
-              unitName: data.profile.unitName || DEFAULT_BKK_PROFILE.unitName,
-              school: data.profile.school || DEFAULT_BKK_PROFILE.school,
-              country: "Indonesia",
-              address: data.profile.address || DEFAULT_BKK_PROFILE.address,
-              bio: data.profile.bio || DEFAULT_BKK_PROFILE.bio,
-              photoUrl: data.profile.photoUrl || DEFAULT_BKK_PROFILE.photoUrl,
-            }
-            setForm(merged)
-            setInitialForm(merged)
-            writeUserCache(BKK_PROFILE_CACHE_BASE, userId, merged)
-            if (merged.photoUrl) {
-              writeUserCache(AVATAR_CACHE_BASE, userId, merged.photoUrl)
-            }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const data = await res.json()
+        if (data.profile && mounted) {
+          const merged: BKKProfileState = {
+            firstName: data.profile.firstName ?? "",
+            lastName: data.profile.lastName ?? "",
+            email: data.profile.email ?? "",
+            phone: data.profile.phone ?? "",
+            nip: data.profile.nip ?? "",
+            unitName: data.profile.unitName ?? "",
+            address: data.profile.address ?? "",
+            bio: data.profile.bio ?? "",
+            photoUrl: data.profile.photoUrl || KOSONG.photoUrl,
+          }
+          setForm(merged)
+          setInitialForm(merged)
+          writeUserCache(BKK_PROFILE_CACHE_BASE, userId, merged)
+          if (merged.photoUrl) {
+            writeUserCache(AVATAR_CACHE_BASE, userId, merged.photoUrl)
           }
         }
       } catch (err) {
         console.warn("Could not fetch remote BKK profile:", err)
+        if (mounted) setSaveMessage({ type: "error", text: "Gagal memuat profil. Muat ulang halaman ini." })
       }
     }
 
@@ -103,7 +94,7 @@ export default function BKKProfileView() {
     return () => {
       mounted = false
     }
-  }, [session])
+  }, [session?.user?.id])
 
   // Berlangganan event Socket.IO pembaruan avatar
   useEffect(() => {

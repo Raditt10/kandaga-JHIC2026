@@ -54,19 +54,16 @@ export async function GET() {
         lastName,
         fullName: user.name,
         email: user.email,
-        phone: (cachedProfile?.phone as string) || "0812-3456-7890",
-        gender: (cachedProfile?.gender as string) || "male",
-        nip: user.teacherProfile?.nip || (cachedProfile?.nip as string) || "198205122008011005",
-        majorName: user.teacherProfile?.major?.name || "RPL",
-        majorFullName: user.teacherProfile?.major?.fullName || "Rekayasa Perangkat Lunak",
+        phone: (cachedProfile?.phone as string) || "",
+        nip: user.teacherProfile?.nip || (cachedProfile?.nip as string) || "",
+        majorName: user.teacherProfile?.major?.name || "",
+        majorFullName: user.teacherProfile?.major?.fullName || "",
         school: "SMK Negeri 13 Bandung",
         country: "Indonesia",
         address:
           (cachedProfile?.address as string) ||
           "Jl. Soekarno-Hatta No. 584, Sekejati, Buahbatu, Kota Bandung, Jawa Barat 40286",
-        bio:
-          (cachedProfile?.bio as string) ||
-          "Guru pembimbing tugas akhir dan kurator portofolio riset laboratorium SMKN 13 Bandung dengan fokus rekayasa perangkat lunak dan arsitektur web modern.",
+        bio: (cachedProfile?.bio as string) || "",
         photoUrl,
       },
     });
@@ -84,6 +81,16 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { firstName, lastName, fullName, bio, photoUrl, phone, address, nip } = body;
 
+    // Diproses lebih dulu supaya NIP bentrok tidak meninggalkan simpanan setengah jadi.
+    if (typeof nip === "string") {
+      try {
+        await prisma.teacher.updateMany({ where: { userId: auth.userId }, data: { nip: nip.trim() || null } });
+      } catch (err) {
+        if ((err as { code?: string }).code !== "P2002") throw err;
+        return NextResponse.json({ error: "NIP sudah dipakai akun guru lain." }, { status: 409 });
+      }
+    }
+
     const combinedName = (fullName || `${firstName || ""} ${lastName || ""}`).trim();
 
     if (combinedName && combinedName.length >= 3) {
@@ -91,17 +98,6 @@ export async function PATCH(req: NextRequest) {
         where: { id: auth.userId },
         data: { name: combinedName },
       });
-    }
-
-    if (nip) {
-      try {
-        await prisma.teacher.updateMany({
-          where: { userId: auth.userId },
-          data: { nip: String(nip) },
-        });
-      } catch (err) {
-        console.warn("Could not update teacher nip in db:", err);
-      }
     }
 
     // Cache profile attributes

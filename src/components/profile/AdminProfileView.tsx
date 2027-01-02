@@ -19,28 +19,22 @@ interface AdminProfileState {
   lastName: string
   email: string
   phone: string
-  gender: "male" | "female"
   adminId: string
   division: string
-  school: string
-  country: string
   address: string
   bio: string
   photoUrl: string
 }
 
-const DEFAULT_ADMIN_PROFILE: AdminProfileState = {
-  firstName: "Super",
-  lastName: "Administrator",
-  email: "admin@smkn13bdg.sch.id",
-  phone: "0812-9988-1313",
-  gender: "male",
-  adminId: "ADM-13-BANDUNG",
-  division: "Pusat Data & Sistem Informasi Sekolah",
-  school: "SMK Negeri 13 Bandung",
-  country: "Indonesia",
-  address: "Jl. Soekarno-Hatta No. 584, Sekejati, Kec. Buahbatu, Kota Bandung, Jawa Barat 40286",
-  bio: "Administrator Utama Platform Digital Kandaga SMKN 13 Bandung. Mengelola tata kelola akses pengguna, verifikasi kurasi karya, dan audit integrasi digital sekolah.",
+const KOSONG: AdminProfileState = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  adminId: "",
+  division: "",
+  address: "",
+  bio: "",
   photoUrl: "/images/admin.webp",
 }
 
@@ -48,8 +42,8 @@ export default function AdminProfileView() {
   const { data: session } = useSession()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [form, setForm] = useState<AdminProfileState>(DEFAULT_ADMIN_PROFILE)
-  const [initialForm, setInitialForm] = useState<AdminProfileState>(DEFAULT_ADMIN_PROFILE)
+  const [form, setForm] = useState<AdminProfileState>(KOSONG)
+  const [initialForm, setInitialForm] = useState<AdminProfileState>(KOSONG)
   const [isEditing, setIsEditing] = useState(false)
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -69,33 +63,30 @@ export default function AdminProfileView() {
     const loadRemote = async () => {
       try {
         const res = await fetch("/api/admin/profil")
-        if (res.ok) {
-          const data = await res.json()
-          if (data.profile && mounted) {
-            const merged: AdminProfileState = {
-              firstName: data.profile.firstName || (session?.user?.name ? session.user.name.split(" ")[0] : DEFAULT_ADMIN_PROFILE.firstName),
-              lastName: data.profile.lastName || (session?.user?.name ? session.user.name.split(" ").slice(1).join(" ") : DEFAULT_ADMIN_PROFILE.lastName),
-              email: data.profile.email || session?.user?.email || DEFAULT_ADMIN_PROFILE.email,
-              phone: data.profile.phone || DEFAULT_ADMIN_PROFILE.phone,
-              gender: (data.profile.gender as "male" | "female") || DEFAULT_ADMIN_PROFILE.gender,
-              adminId: data.profile.adminId || DEFAULT_ADMIN_PROFILE.adminId,
-              division: data.profile.division || DEFAULT_ADMIN_PROFILE.division,
-              school: data.profile.school || DEFAULT_ADMIN_PROFILE.school,
-              country: "Indonesia",
-              address: data.profile.address || DEFAULT_ADMIN_PROFILE.address,
-              bio: data.profile.bio || DEFAULT_ADMIN_PROFILE.bio,
-              photoUrl: data.profile.photoUrl || DEFAULT_ADMIN_PROFILE.photoUrl,
-            }
-            setForm(merged)
-            setInitialForm(merged)
-            writeUserCache(ADMIN_PROFILE_CACHE_BASE, userId, merged)
-            if (merged.photoUrl) {
-              writeUserCache(AVATAR_CACHE_BASE, userId, merged.photoUrl)
-            }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const data = await res.json()
+        if (data.profile && mounted) {
+          const merged: AdminProfileState = {
+            firstName: data.profile.firstName ?? "",
+            lastName: data.profile.lastName ?? "",
+            email: data.profile.email ?? "",
+            phone: data.profile.phone ?? "",
+            adminId: data.profile.adminId ?? "",
+            division: data.profile.division ?? "",
+            address: data.profile.address ?? "",
+            bio: data.profile.bio ?? "",
+            photoUrl: data.profile.photoUrl || KOSONG.photoUrl,
+          }
+          setForm(merged)
+          setInitialForm(merged)
+          writeUserCache(ADMIN_PROFILE_CACHE_BASE, userId, merged)
+          if (merged.photoUrl) {
+            writeUserCache(AVATAR_CACHE_BASE, userId, merged.photoUrl)
           }
         }
       } catch (err) {
         console.warn("Could not fetch remote admin profile:", err)
+        if (mounted) setSaveMessage({ type: "error", text: "Gagal memuat profil. Muat ulang halaman ini." })
       }
     }
 
@@ -103,7 +94,7 @@ export default function AdminProfileView() {
     return () => {
       mounted = false
     }
-  }, [session])
+  }, [session?.user?.id])
 
   // Berlangganan event Socket.IO pembaruan avatar
   useEffect(() => {
