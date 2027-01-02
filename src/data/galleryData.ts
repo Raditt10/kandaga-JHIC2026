@@ -39,6 +39,7 @@ export interface GalleryProjectItem {
   coverImage: string;
   galleryImages: string[];
   status: "verified" | "featured";
+  badges?: { tier: string; nama: string }[];
   badgeTier?: "gold" | "silver" | "bronze";
   badgeLabel?: string;
   tools: string[];

@@ -22,7 +22,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterDropdown } from "@/components/ui/FilterDropdown";
 import {
   MessageSquare, Clock, Loader2, AlertCircle, Eye,
-  CheckCircle2, XCircle, Send, HelpCircle, Building2,
+  CheckCircle2, XCircle, Send, HelpCircle, Building2, Medal,
 } from "lucide-react";
 
 // ── Tipe ───────────────────────────────────────────────────────────────────
@@ -53,6 +53,7 @@ type AntrianItem = {
     jurusanNama:  string;
     siswaNama:    string;
     year:         number;
+    diminatiIndustri: boolean;
   };
 };
 
@@ -96,10 +97,12 @@ function DetailModal({
   item,
   onClose,
   onAction,
+  onBadge,
 }: {
   item:     AntrianItem;
   onClose:  () => void;
   onAction: (id: string, action: ActionKey, catatan?: string) => Promise<void>;
+  onBadge:  (projectId: string, beri: boolean) => Promise<void>;
 }) {
   const [noteMode, setNoteMode] = useState<null | "klarifikasi" | "tolak">(null);
   const [catatan, setCatatan]   = useState("");
@@ -117,6 +120,18 @@ function DetailModal({
       onClose();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Gagal memproses.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const ubahBadge = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await onBadge(item.karya.id, !item.karya.diminatiIndustri);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Gagal memproses badge.");
     } finally {
       setLoading(false);
     }
@@ -157,6 +172,30 @@ function DetailModal({
               {item.karya.siswaNama} · {item.karya.jurusanNama} · {item.karya.year}
             </p>
           </div>
+
+          {item.status === "diteruskan" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+              <div>
+                <p className="flex items-center gap-1.5 text-sm font-bold text-emerald-800">
+                  <Medal className="w-4 h-4" aria-hidden="true" />
+                  Diminati Industri
+                </p>
+                <p className="text-sm text-emerald-800 mt-0.5">
+                  {item.karya.diminatiIndustri
+                    ? "Badge ini sedang tampil di galeri."
+                    : "Tandai karya ini di galeri dan beri tahu siswanya."}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={ubahBadge}
+                className="rounded-full border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 transition-colors"
+              >
+                {item.karya.diminatiIndustri ? "Cabut Badge" : "Beri Badge"}
+              </button>
+            </div>
+          )}
 
           {/* Data perusahaan */}
           <div className="grid grid-cols-2 gap-4">
@@ -344,7 +383,8 @@ export default function BKKKontakPage() {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState("");
   const [filter, setFilter]     = useState<Filter>("aktif");
-  const [selected, setSelected] = useState<AntrianItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = items.find((i) => i.id === selectedId);
 
   const fetchAntrian = useCallback(async (f: Filter) => {
     setLoading(true);
@@ -392,6 +432,22 @@ export default function BKKKontakPage() {
         )
       );
     }
+  };
+
+  const handleBadge = async (projectId: string, beri: boolean) => {
+    const res  = await fetch("/api/bkk/badge", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ projectId, beri }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? "Gagal memproses badge.");
+    // Satu karya bisa diminati beberapa perusahaan, jadi semua barisnya diperbarui.
+    setItems((prev) =>
+      prev.map((i) =>
+        i.karya.id === projectId ? { ...i, karya: { ...i.karya, diminatiIndustri: beri } } : i
+      )
+    );
   };
 
   return (
@@ -494,7 +550,7 @@ export default function BKKKontakPage() {
                     <td className="px-5 py-4 text-right">
                       <button
                         type="button"
-                        onClick={() => setSelected(item)}
+                        onClick={() => setSelectedId(item.id)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-ink-150 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
                       >
                         <Eye className="w-4 h-4" aria-hidden="true" />
@@ -512,8 +568,9 @@ export default function BKKKontakPage() {
       {selected && (
         <DetailModal
           item={selected}
-          onClose={() => setSelected(null)}
+          onClose={() => setSelectedId(null)}
           onAction={handleAction}
+          onBadge={handleBadge}
         />
       )}
 
@@ -524,7 +581,8 @@ export default function BKKKontakPage() {
           Alur keputusan: <span className="font-semibold text-ink">ditinjau</span> → minta{" "}
           <span className="font-semibold text-ink">klarifikasi</span>,{" "}
           <span className="font-semibold text-ink">teruskan</span> ke siswa, atau{" "}
-          <span className="font-semibold text-ink">tolak</span> dengan catatan.
+          <span className="font-semibold text-ink">tolak</span> dengan catatan. Karya yang sudah
+          diteruskan bisa diberi badge Diminati Industri lewat filter Semua Status.
         </p>
       </div>
     </BKKLayout>

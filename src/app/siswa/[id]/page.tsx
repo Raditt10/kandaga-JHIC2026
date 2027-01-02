@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import Navbar from "@/components/layout/Navbar"
 import Footer from "@/components/layout/Footer"
 import ProjectCard from "@/components/gallery/ProjectCard"
+import type { Badge } from "@/components/gallery/BadgeKarya"
 import {
   ArrowLeft,
   ShieldAlert,
@@ -47,8 +48,7 @@ interface ProjectData {
   coverImage: string
   galleryImages: string[]
   status: "featured" | "verified"
-  badgeTier?: "gold" | "silver" | "bronze"
-  badgeLabel?: string
+  badges: Badge[]
   tools: string[]
   studentId: string
   studentName: string

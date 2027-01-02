@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
           studentId: true,
           media: { select: { url: true }, orderBy: { order: "asc" } },
           tools: { select: { tool: { select: { name: true } } } },
-          badges: { select: { badge: { select: { tier: true, name: true } } } },
+          badges: { orderBy: { badgeId: "asc" }, select: { badge: { select: { tier: true, name: true } } } },
           student: {
             select: {
               // Student ber-primary key `userId` (bukan `id`).
