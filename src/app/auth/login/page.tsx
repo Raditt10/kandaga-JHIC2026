@@ -1,5 +1,6 @@
 "use client"
 
+import LatarAuth from "@/components/auth/LatarAuth"
 import IkonKembali from "@/components/ui/IkonKembali"
 import React, { useState, Suspense } from "react"
 import Link from "next/link"
@@ -128,47 +129,7 @@ function LoginFormContent() {
       suppressHydrationWarning
       className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans overflow-hidden"
     >
-      {/* Background Graphic Design: Diagonal rounded pills matching reference in white & maroon theme */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
-        <svg
-          className="absolute inset-0 w-full h-full"
-          viewBox="0 0 1440 900"
-          preserveAspectRatio="xMidYMid slice"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient id="whitePillBright" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.28" />
-            </linearGradient>
-            <linearGradient id="whitePillMedium" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.42" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.18" />
-            </linearGradient>
-            <linearGradient id="whitePillSoft" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.12" />
-            </linearGradient>
-          </defs>
-
-          {/* Top-Left Diagonal Rounded Pills (Crisp White) */}
-          <g transform="rotate(-35 250 200)">
-            <rect x="-180" y="-140" width="130" height="640" rx="65" fill="url(#whitePillMedium)" />
-            <rect x="0" y="-180" width="160" height="740" rx="80" fill="url(#whitePillBright)" />
-            <rect x="210" y="-100" width="110" height="520" rx="55" fill="url(#whitePillMedium)" />
-            <rect x="360" y="-50" width="75" height="380" rx="37.5" fill="url(#whitePillSoft)" />
-          </g>
-
-          {/* Bottom-Right Diagonal Rounded Pills (Crisp White) */}
-          <g transform="rotate(-35 1200 700)">
-            <rect x="960" y="440" width="80" height="460" rx="40" fill="url(#whitePillSoft)" />
-            <rect x="1080" y="340" width="130" height="620" rx="65" fill="url(#whitePillMedium)" />
-            <rect x="1250" y="260" width="165" height="760" rx="82.5" fill="url(#whitePillBright)" />
-            <rect x="1460" y="320" width="140" height="660" rx="70" fill="url(#whitePillMedium)" />
-          </g>
-        </svg>
-      </div>
+      <LatarAuth />
 
       {/* Main Floating Card */}
       <div className="relative z-10 w-full max-w-5xl xl:max-w-6xl bg-white rounded-3xl lg:rounded-[32px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.25)] border border-white/40 p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">

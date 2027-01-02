@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
 import { staggerChildren, revealUp } from "@/lib/motion";
-import { STATS } from "@/lib/data";
 import type { Stat } from "@/types";
 
 // ─── Tipe respons /api/stats ──────────────────────────────────────────────────
@@ -72,8 +71,8 @@ export default function StatsSection() {
   /* Tanpa `once` — dipakai untuk mematikan animasi kilau saat bagian ini di luar layar. */
   const floatsInView = useInView(sectionRef, { margin: "-80px" });
 
-  // Mulai dari data statis — diperbarui setelah API merespons
-  const [stats, setStats] = useState<Stat[]>(STATS);
+  // Kosong = belum atau gagal dimuat; bagian ini disembunyikan, bukan diisi angka karangan.
+  const [stats, setStats] = useState<Stat[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +86,6 @@ export default function StatsSection() {
         if (!cancelled) setStats(apiToStats(data));
       })
       .catch((err) => {
-        // Gagal fetch → tetap tampil STATS statis, tidak perlu pesan error
         console.warn("[StatsSection] Gagal memuat stats dari API:", err);
       });
 
@@ -95,7 +93,7 @@ export default function StatsSection() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative overflow-hidden bg-ink py-20 md:py-24">
+    <section ref={sectionRef} className={`relative overflow-hidden bg-ink py-20 md:py-24 ${stats.length ? "" : "hidden"}`}>
       {/*
        * Aksen kilau emas sangat halus — hanya dirender saat bagian ini terlihat.
        * Keduanya beranimasi `repeat: Infinity`; kalau dibiarkan tetap hidup di luar

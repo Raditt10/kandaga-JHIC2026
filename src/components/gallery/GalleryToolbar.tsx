@@ -34,7 +34,7 @@ export default function GalleryToolbar({
   ] as const;
 
   const sortOptions = [
-    { value: "terbaru",   label: "Terbaru (2025–2024)" },
+    { value: "terbaru",   label: "Terbaru" },
     { value: "populer",   label: "Terpopuler (Paling Dilihat)" },
     { value: "unggulan",  label: "Kurasi Unggulan Sekolah" },
   ] as const;

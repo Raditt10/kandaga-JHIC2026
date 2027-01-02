@@ -46,6 +46,10 @@ export async function POST(req: Request) {
       )
     }
 
+    if (password.length < 8) {
+      return NextResponse.json({ error: "Kata sandi minimal 8 karakter." }, { status: 400 })
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10)
 
     const result = await prisma.users.create({

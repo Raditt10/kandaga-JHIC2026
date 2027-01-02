@@ -1,3 +1,4 @@
+import LatarAuth from "@/components/auth/LatarAuth"
 import IkonKembali from "@/components/ui/IkonKembali"
 import Link from "next/link"
 
@@ -19,8 +20,9 @@ export default function AuthCard({
   children?: React.ReactNode
 }) {
   return (
-    <main className="min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 font-sans">
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.25)] p-6 sm:p-10">
+    <main className="relative min-h-screen w-full bg-[#a61743] flex items-center justify-center p-4 font-sans overflow-hidden">
+      <LatarAuth />
+      <div className="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.25)] p-6 sm:p-10">
         <Link
           href="/auth/login"
           aria-label="Kembali ke halaman masuk"
