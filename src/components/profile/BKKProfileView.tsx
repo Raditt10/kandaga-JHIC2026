@@ -1,23 +1,9 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
-import Image from "next/image"
 import { useSession } from "next-auth/react"
-import {
-  Camera,
-  Upload,
-  Trash2,
-  Mail,
-  Pencil,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Save,
-  X,
-  Briefcase,
-} from "lucide-react"
-import { ACCEPT_GAMBAR, IMAGE_EXT } from "@/lib/upload-types"
-import { isCustomAvatar, getInitials } from "@/lib/avatar"
+import ProfileForm from "@/components/profile/ProfileForm"
+import { IMAGE_EXT } from "@/lib/upload-types"
 import { emitAvatarUpdate, onAvatarUpdate } from "@/lib/socket"
 import {
   AVATAR_CACHE_BASE,
@@ -26,20 +12,6 @@ import {
 } from "@/lib/user-cache"
 
 export const BKK_PROFILE_CACHE_BASE = "kandaga_bkk_profile"
-
-// Indonesian Flag SVG Component for crisp vector rendering
-function IndonesiaFlag({ className = "w-5 h-3.5" }: { className?: string }) {
-  return (
-    <svg
-      className={`${className} rounded-2xs overflow-hidden shrink-0 shadow-2xs`}
-      viewBox="0 0 3 2"
-      aria-hidden="true"
-    >
-      <rect width="3" height="1" fill="#E70011" />
-      <rect y="1" width="3" height="1" fill="#FFFFFF" />
-    </svg>
-  )
-}
 
 interface BKKProfileState {
   firstName: string
@@ -132,7 +104,7 @@ export default function BKKProfileView() {
     }
   }, [session])
 
-  // Berlangganan event Socket.IO pembaruan avatar secara real-time
+  // Berlangganan event Socket.IO pembaruan avatar
   useEffect(() => {
     const unsubscribe = onAvatarUpdate((data) => {
       if (!data.userId || data.userId === session?.user?.id) {
@@ -201,7 +173,7 @@ export default function BKKProfileView() {
         })
         writeUserCache(AVATAR_CACHE_BASE, cacheUserId, newPhotoUrl)
 
-        setSaveMessage({ type: "success", text: "Foto profil BKK berhasil diperbarui secara real-time!" })
+        setSaveMessage({ type: "success", text: "Foto profil BKK berhasil diperbarui." })
       }
     } catch {
       const previewUrl = URL.createObjectURL(file)
@@ -246,7 +218,7 @@ export default function BKKProfileView() {
       })
       writeUserCache(AVATAR_CACHE_BASE, cacheUserId, defaultPhoto)
 
-      setSaveMessage({ type: "success", text: "Foto profil dikembalikan ke foto bawaan secara real-time." })
+      setSaveMessage({ type: "success", text: "Foto profil dikembalikan ke foto bawaan." })
     }
   }
 
@@ -278,7 +250,7 @@ export default function BKKProfileView() {
       setInitialForm(form)
 
       if (res.ok) {
-        setSaveMessage({ type: "success", text: "Perubahan profil BKK berhasil disimpan secara permanen." })
+        setSaveMessage({ type: "success", text: "Perubahan profil BKK berhasil disimpan." })
       } else {
         setSaveMessage({ type: "success", text: "Perubahan profil disimpan di peramban Anda." })
       }
@@ -293,358 +265,35 @@ export default function BKKProfileView() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
-      {/* ── Header Kartu Profil ── */}
-      <div className="p-6 bg-white rounded-2xl border border-ink-150 shadow-xs">
-        <h1 className="font-heading text-xl sm:text-2xl font-extrabold text-ink">
-          Profil saya
-        </h1>
-        <p className="font-sans text-xs sm:text-sm text-ink-600 mt-1 max-w-[65ch]">
-          Kelola data identitas koordinator, kontak resmi WhatsApp, unit bursa kerja khusus, dan foto profil Anda.
-        </p>
-      </div>
-
-      {/* ── Form Utama ── */}
-      <form onSubmit={handleSaveChanges} className="bg-white rounded-3xl border border-ink-150 shadow-xs p-6 sm:p-8 space-y-8">
-        
-        {/* ── Section Avatar ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-ink-150">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6 min-w-0">
-            {/* Avatar Container */}
-            <div className="relative shrink-0">
-              <div
-                className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-rose-50/80 shadow-sm overflow-hidden bg-ink-100 flex items-center justify-center relative ${
-                  isEditing ? "cursor-pointer group" : ""
-                }`}
-                onClick={() => {
-                  if (isEditing && !isUploadingPhoto) {
-                    fileInputRef.current?.click()
-                  }
-                }}
-              >
-                {form.photoUrl ? (
-                  <Image
-                    src={form.photoUrl}
-                    alt="Foto Profil BKK"
-                    width={112}
-                    height={112}
-                    className="w-full h-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <span className="text-2xl font-bold text-ink-500 select-none">
-                    {getInitials(`${form.firstName} ${form.lastName}`.trim()) || "?"}
-                  </span>
-                )}
-
-                {/* Overlay hover saat mode edit */}
-                {isEditing && (
-                  <div className="absolute inset-0 bg-ink-900/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center text-white p-1 text-center backdrop-blur-[1px]">
-                    {isUploadingPhoto ? (
-                      <Loader2 className="w-6 h-6 animate-spin text-white" />
-                    ) : (
-                      <>
-                        <Camera className="w-5 h-5 mb-0.5 text-white drop-shadow-sm" />
-                        <span className="text-[10px] font-bold leading-none drop-shadow-sm">Ganti</span>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* Loading spinner saat proses upload */}
-                {isUploadingPhoto && (
-                  <div className="absolute inset-0 bg-ink-900/60 flex flex-col items-center justify-center text-white">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                  </div>
-                )}
-              </div>
-
-              {/* Hidden Input File */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={ACCEPT_GAMBAR}
-                className="hidden"
-                onChange={handlePhotoSelect}
-              />
-            </div>
-
-            {/* Mode Edit: Tombol Upload New & Delete avatar */}
-            {isEditing ? (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploadingPhoto}
-                    className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-60"
-                  >
-                    {isUploadingPhoto ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="w-3.5 h-3.5" />
-                    )}
-                    Unggah Foto Baru
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDeletePhoto}
-                    disabled={isUploadingPhoto}
-                    className="px-4 py-2.5 rounded-xl bg-ink-100 hover:bg-ink-150 text-ink-700 text-xs font-semibold border border-ink-150 transition cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-ink-500" />
-                    Hapus Foto
-                  </button>
-                </div>
-
-                <p className="text-[11px] text-ink-600 leading-relaxed">
-                  Format JPG, PNG, atau WebP. Disarankan rasio kotak 1:1, ukuran berkas maksimal 5MB.
-                </p>
-              </div>
-            ) : (
-              /* Mode Read: Tampilkan nama dan email di samping avatar */
-              <div className="min-w-0">
-                <h2 className="text-lg sm:text-xl font-heading font-extrabold text-ink truncate">
-                  {form.firstName} {form.lastName}
-                </h2>
-                <p className="text-xs text-ink-600 mt-0.5 truncate font-mono">
-                  {form.email}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Tombol Aksi di pinggir kartu */}
-          <div className="shrink-0 self-start sm:self-center">
-            {isEditing ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditing(false)
-                  setForm(initialForm)
-                  setSaveMessage(null)
-                }}
-                className="px-4 py-2.5 rounded-xl border border-ink-150 bg-white hover:bg-ink-100 text-ink text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5"
-              >
-                <X className="w-4 h-4 text-ink-500" />
-                Batal
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-2"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                Edit Profil
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ── 2-Column Responsive Form Grid ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-          
-          {/* Row 1: Nama Depan */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-ink">
-              Nama Depan <span className="text-rose-600">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              readOnly={!isEditing}
-              value={form.firstName}
-              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-              placeholder="Nama depan"
-              className={`w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm text-ink font-medium transition ${
-                !isEditing
-                  ? "bg-ink-100/50 cursor-default focus:outline-none"
-                  : "bg-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
-              }`}
-            />
-          </div>
-
-          {/* Row 1: Nama Belakang */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-ink">
-              Nama Belakang <span className="text-rose-600">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              readOnly={!isEditing}
-              value={form.lastName}
-              onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-              placeholder="Nama belakang"
-              className={`w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm text-ink font-medium transition ${
-                !isEditing
-                  ? "bg-ink-100/50 cursor-default focus:outline-none"
-                  : "bg-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
-              }`}
-            />
-          </div>
-
-          {/* Row 2: Alamat Email */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-ink">
-              Alamat Email
-            </label>
-            <div className="relative">
-              <input
-                type="email"
-                readOnly
-                value={form.email}
-                className="w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm text-ink font-mono pr-9 bg-ink-100/50 cursor-default focus:outline-none"
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 pointer-events-none">
-                <Mail className="w-4 h-4" />
-              </div>
-            </div>
-          </div>
-
-          {/* Row 2: Nomor Telepon / WhatsApp */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-ink">
-              Nomor Telepon / WhatsApp <span className="text-rose-600">*</span>
-            </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
-                <IndonesiaFlag className="w-4 h-3" />
-                <span className="text-xs font-bold text-ink-600 font-mono">+62</span>
-              </div>
-              <input
-                type="tel"
-                required
-                readOnly={!isEditing}
-                value={form.phone.replace(/^\+?62/, "").trim()}
-                onChange={(e) => {
-                  const cleaned = e.target.value.replace(/[^0-9-]/g, "")
-                  setForm({ ...form, phone: `+62 ${cleaned}` })
-                }}
-                placeholder="813-8899-7766"
-                className={`w-full rounded-xl border border-ink-150 pl-16 pr-3.5 py-2.5 text-sm text-ink font-mono transition ${
-                  !isEditing
-                    ? "bg-ink-100/50 cursor-default focus:outline-none"
-                    : "bg-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
-                }`}
-              />
-            </div>
-          </div>
-
-          {/* Row 3: NIP / ID Koordinator */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-ink">
-              NIP / ID Petugas BKK
-            </label>
-            <input
-              type="text"
-              readOnly={!isEditing}
-              value={form.nip}
-              onChange={(e) => setForm({ ...form, nip: e.target.value })}
-              placeholder="198503152010012008"
-              className={`w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm text-ink font-mono transition ${
-                !isEditing
-                  ? "bg-ink-100/50 cursor-default focus:outline-none"
-                  : "bg-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
-              }`}
-            />
-          </div>
-
-          {/* Row 3: Unit Kerja */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-ink">
-              Unit Kerja Pelaksana
-            </label>
-            <input
-              type="text"
-              readOnly
-              value={form.unitName}
-              className="w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm text-ink bg-ink-100/50 cursor-default focus:outline-none font-medium"
-            />
-          </div>
-        </div>
-
-        {/* Row 5: Alamat Lengkap */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-ink">
-            Alamat Kantor BKK
-          </label>
-          <input
-            type="text"
-            readOnly={!isEditing}
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            placeholder="Alamat kantor BKK"
-            className={`w-full rounded-xl border border-ink-150 px-3.5 py-2.5 text-sm text-ink font-medium transition ${
-              !isEditing
-                ? "bg-ink-100/50 cursor-default focus:outline-none"
-                : "bg-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
-            }`}
-          />
-        </div>
-
-        {/* Row 6: Bio / Visi BKK */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-ink">
-            Visi & Catatan Pelayanan Kemitraan BKK
-          </label>
-          <textarea
-            rows={3}
-            readOnly={!isEditing}
-            value={form.bio}
-            onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            placeholder="Tuliskan komitmen atau panduan pelayanan kemitraan industri..."
-            className={`w-full rounded-xl border border-ink-150 p-3.5 text-sm text-ink font-medium transition resize-none ${
-              !isEditing
-                ? "bg-ink-100/50 cursor-default focus:outline-none"
-                : "bg-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary"
-            }`}
-          />
-        </div>
-
-        {/* Feedback Pesan Simpan */}
-        {saveMessage && (
-          <div
-            className={`p-4 rounded-xl border text-xs font-semibold flex items-center gap-2.5 animate-in fade-in ${
-              saveMessage.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-rose-50 text-rose-800 border-rose-200"
-            }`}
-          >
-            {saveMessage.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{saveMessage.text}</span>
-          </div>
-        )}
-
-        {/* Action Buttons saat mode edit */}
-        {isEditing && (
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-ink-150">
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-60"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Menyimpan…
-                </>
-              ) : (
-                <>
-                  <Save className="w-3.5 h-3.5" />
-                  Simpan Perubahan
-                </>
-              )}
-            </button>
-          </div>
-        )}
-      </form>
-    </div>
+    <ProfileForm
+      description="Identitas dan kontak koordinator BKK."
+      name={`${form.firstName} ${form.lastName}`.trim()}
+      email={form.email}
+      photoUrl={form.photoUrl}
+      fields={[
+        { label: "Nama depan", value: form.firstName, onChange: (v) => setForm({ ...form, firstName: v }), required: true },
+        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }), required: true },
+        { label: "Email", value: form.email },
+        { label: "Nomor telepon / WhatsApp", value: form.phone, onChange: (v) => setForm({ ...form, phone: v }), required: true },
+        { label: "NIP / ID petugas", value: form.nip, onChange: (v) => setForm({ ...form, nip: v }) },
+        { label: "Unit kerja", value: form.unitName },
+        { label: "Alamat kantor", value: form.address, onChange: (v) => setForm({ ...form, address: v }), multiline: true },
+        { label: "Catatan pelayanan", value: form.bio, onChange: (v) => setForm({ ...form, bio: v }), multiline: true },
+      ]}
+      editing={isEditing}
+      saving={isSaving}
+      uploading={isUploadingPhoto}
+      message={saveMessage}
+      fileInputRef={fileInputRef}
+      onEdit={() => setIsEditing(true)}
+      onCancel={() => {
+        setIsEditing(false)
+        setForm(initialForm)
+        setSaveMessage(null)
+      }}
+      onSubmit={handleSaveChanges}
+      onPhotoSelect={handlePhotoSelect}
+      onPhotoDelete={handleDeletePhoto}
+    />
   )
 }

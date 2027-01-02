@@ -2,7 +2,6 @@
 
 import React, { useState, useRef } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -11,74 +10,70 @@ import type { JurusanSlug } from "@/types";
 import { MAX_BLUD_NOTES, MAX_GAMBAR, MAX_TAGLINE } from "@/lib/project-input";
 import { ACCEPT_GAMBAR, IMAGE_EXT } from "@/lib/upload-types";
 import {
-  ArrowLeft,
-  Upload,
-  Globe,
-  Lock,
-  Plus,
-  Trash2,
-  CheckCircle2,
-  ChevronRight,
-  Image as ImageIcon,
-  ExternalLink,
-  Code,
-  FileText,
-  Layers,
-  HelpCircle,
-  Loader2,
-  GraduationCap,
-  Store,
-  AlertCircle,
-  Save,
-} from "lucide-react";
+  Bagian, BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, LINK, Notice, PageHeader,
+} from "@/components/dashboard/kit";
 
-const MAJOR_SECTION_CONFIG: Record<
+/** Istilah formulir yang menyesuaikan jurusan. */
+const TEKS_JURUSAN: Record<
   JurusanSlug,
-  {
-    title: string;
-    description: string;
-    toolsLabel: string;
-    customPlaceholder: string;
-    link1Label: string;
-    link1Placeholder: string;
-    link2Label: string;
-    link2Placeholder: string;
-  }
+  { alat: string; alatLain: string; tautan1: string; tautan2: string }
 > = {
   "analis-kimia": {
-    title: "Metode, Instrumen & Dokumen Riset",
-    description:
-      "Pilih instrumen atau metode analisis laboratorium yang digunakan serta cantumkan tautan laporan riset dan data pendukung pengujian.",
-    toolsLabel: "Metode Analisis & Instrumen Laboratorium yang Digunakan",
-    customPlaceholder: "Instrumen atau metode lab lain...",
-    link1Label: "Tautan Laporan Riset / Jurnal Ilmiah (Opsional)",
-    link1Placeholder: "https://drive.google.com/... (Google Drive / Dokumen Laporan Riset)",
-    link2Label: "Tautan Data Pengujian / Dokumentasi Lab (Opsional)",
-    link2Placeholder: "https://... (Google Drive / Spreadsheet data hasil uji)",
+    alat: "Metode dan instrumen",
+    alatLain: "Metode atau instrumen lain",
+    tautan1: "Tautan laporan riset (opsional)",
+    tautan2: "Tautan data pengujian (opsional)",
   },
   tkj: {
-    title: "Perangkat Jaringan, Protokol & Tautan Proyek",
-    description:
-      "Pilih perangkat jaringan, sistem operasi, atau protokol yang digunakan serta sematkan tautan dokumentasi topologi atau konfigurasi.",
-    toolsLabel: "Perangkat, Sistem & Protokol yang Digunakan",
-    customPlaceholder: "Perangkat atau protokol jaringan lain...",
-    link1Label: "Tautan Demo Topologi / Simulasi (Opsional)",
-    link1Placeholder: "https://... (Video demo / packet tracer cloud)",
-    link2Label: "Tautan Repositori / Dokumentasi Konfigurasi (Opsional)",
-    link2Placeholder: "https://github.com/... (Dokumentasi konfigurasi / script)",
+    alat: "Perangkat dan protokol",
+    alatLain: "Perangkat atau protokol lain",
+    tautan1: "Tautan demo topologi atau simulasi (opsional)",
+    tautan2: "Tautan dokumentasi konfigurasi (opsional)",
   },
   rpl: {
-    title: "Teknologi, Instrumen & Tautan Proyek",
-    description:
-      "Pilih teknologi, framework, atau bahasa yang digunakan serta sematkan tautan live demo dan repositori proyek.",
-    toolsLabel: "Teknologi / Bahasa Pemrograman yang Digunakan",
-    customPlaceholder: "Pustaka, database, atau framework lain...",
-    link1Label: "Tautan Live Demo / Aplikasi (Opsional)",
-    link1Placeholder: "https://...",
-    link2Label: "Tautan Repositori GitHub / Git (Opsional)",
-    link2Placeholder: "https://github.com/...",
+    alat: "Teknologi yang digunakan",
+    alatLain: "Pustaka, database, atau framework lain",
+    tautan1: "Tautan demo (opsional)",
+    tautan2: "Tautan repositori (opsional)",
   },
 };
+
+const JURUSAN: { id: JurusanSlug; label: string }[] = [
+  { id: "rpl", label: "RPL" },
+  { id: "tkj", label: "TKJ" },
+  { id: "analis-kimia", label: "Analis Kimia" },
+];
+
+const BENTUK_BLUD = [
+  { id: "produk", label: "Produk jadi atau lisensi" },
+  { id: "jasa", label: "Jasa pesanan khusus" },
+  { id: "pengujian", label: "Jasa uji atau konsultasi" },
+];
+
+/** Pilihan radio dengan penjelasan di bawah labelnya. */
+function Pilihan({
+  name,
+  checked,
+  onChange,
+  label,
+  desc,
+}: {
+  name: string;
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+  desc: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-ink-150 px-4 py-3 has-checked:border-primary">
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 accent-primary" />
+      <span>
+        <span className="block text-sm font-medium text-ink">{label}</span>
+        <span className="block text-sm text-ink-600">{desc}</span>
+      </span>
+    </label>
+  );
+}
 
 const TOOLS_BY_MAJOR: Record<JurusanSlug, string[]> = {
   "analis-kimia": [
@@ -146,6 +141,8 @@ export default function CreateProjectPage() {
    * lewat `window` di efek menjaga status render itu tetap sama.
    */
   const [editId, setEditId] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
+  const [coverError, setCoverError] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // Form states
@@ -160,16 +157,9 @@ export default function CreateProjectPage() {
   const [isUploadingGallery, setIsUploadingGallery] = useState<boolean>(false);
   const [galleryError, setGalleryError] = useState("");
   const [description, setDescription] = useState("");
-  const [mainFeatures, setMainFeatures] = useState<string[]>([
-    "Memecahkan kendala operasional dengan otomasi sistem terverifikasi.",
-    "Meningkatkan efisiensi kerja pengguna secara terukur dan aman.",
-  ]);
+  const [mainFeatures, setMainFeatures] = useState<string[]>([]);
   const [newHighlight, setNewHighlight] = useState("");
-  const [selectedTools, setSelectedTools] = useState<string[]>([
-    "Next.js",
-    "TypeScript",
-    "Tailwind CSS",
-  ]);
+  const [selectedTools, setSelectedTools] = useState<string[]>([]);
   const [customToolInput, setCustomToolInput] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
@@ -302,8 +292,7 @@ export default function CreateProjectPage() {
   // ── Jurusan Change Handler ──
   const handleMajorChange = (newMajor: JurusanSlug) => {
     setMajor(newMajor);
-    const defaultTools = TOOLS_BY_MAJOR[newMajor] || [];
-    setSelectedTools(defaultTools.slice(0, 3));
+    setSelectedTools([]);
   };
 
   // ── Image Upload Handlers ──
@@ -343,16 +332,16 @@ export default function CreateProjectPage() {
 
   const handleCoverUpload = async (file: File) => {
     if (!IMAGE_EXT.has(file.type)) {
-      alert("Harap pilih berkas gambar valid (JPG, PNG, atau WebP)");
+      setCoverError("Pilih berkas gambar JPG, PNG, atau WebP.");
       return;
     }
 
+    setCoverError("");
     setIsUploadingCover(true);
     try {
       setCoverImage(await uploadImage(file));
     } catch (err) {
-      console.error("Cover upload error:", err);
-      alert("Gagal mengunggah gambar sampul. Silakan coba lagi.");
+      setCoverError(err instanceof Error ? err.message : "Gagal mengunggah gambar sampul.");
     } finally {
       setIsUploadingCover(false);
     }
@@ -389,13 +378,14 @@ export default function CreateProjectPage() {
   // Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError("");
     if (!title.trim() || !description.trim()) {
-      alert("Mohon lengkapi judul dan deskripsi karya.");
+      setFormError("Lengkapi judul dan deskripsi karya.");
       return;
     }
 
     if (!isPrivate && !coverImage) {
-      alert("Mohon pilih dan unggah berkas thumbnail karya terlebih dahulu.");
+      setFormError("Unggah gambar sampul karya terlebih dahulu.");
       return;
     }
 
@@ -491,765 +481,383 @@ export default function CreateProjectPage() {
       // Setelah menyimpan perubahan, kembali ke halaman detailnya supaya hasil
       // perubahannya langsung terlihat (halaman itu memuat ulang dari API).
       router.push(
-        editId ? `/student/my-projects/${editId}` : "/student?tab=karya-saya&uploaded=true"
+        editId ? `/student/my-projects/${editId}` : `/student?tab=karya-saya&${isPrivate ? "draft" : "uploaded"}=true`
       );
     } catch (err: any) {
-      console.error("Submit project error:", err);
-      alert(err.message || "Terjadi kesalahan saat menyimpan karya.");
+      setFormError(err.message || "Terjadi kesalahan saat menyimpan karya.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const teks = TEKS_JURUSAN[major];
+
   return (
-    <DashboardLayout
-      roleTitle="Siswa"
-      roleSlug="student"
-      icon={GraduationCap}
-      activeTab="karya-saya"
-      breadcrumbLabel="Karya Saya"
-      breadcrumbHref="/student?tab=karya-saya"
-      pageTitle={editId ? (isPrivate ? "Edit Draf Karya" : "Edit Karya") : "Unggah Karya Baru"}
-    >
-      {isLoading && (
-        <Loading
-          text={
-            editId
-              ? "Menyimpan perubahan karya..."
-              : "Menyimpan karya inovasi ke database..."
-          }
-        />
-      )}
+    <DashboardLayout roleTitle="Siswa" roleSlug="student" activeTab="karya-saya">
+      {isLoading && <Loading text="Menyimpan karya..." />}
 
-      {/* ── Page Header & Tombol Kembali ── */}
-      <div className="mb-6 flex items-center gap-3.5">
-        <Link
-          href="/student?tab=karya-saya"
-          className="p-2.5 rounded-xl border border-ink-150 hover:bg-ink-100 text-ink-600 hover:text-ink transition inline-flex items-center justify-center cursor-pointer bg-white shadow-xs shrink-0"
-          title="Kembali ke Daftar Karya"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="font-heading text-xl sm:text-2xl font-extrabold text-ink">
-            {editId ? (isPrivate ? "Edit Draf Karya" : "Edit Karya") : "Unggah Karya Baru"}
-          </h1>
-          <p className="text-xs text-ink-600 mt-1">
-            {editId
-              ? "Perbarui isi dan data karya portofolio Anda. Klik simpan untuk menerapkan seluruh perubahan."
-              : "Lengkapi formulir proyek portofolio Anda untuk diajukan ke kurasi guru pembimbing."}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={editId ? "Edit Karya" : "Unggah Karya"}
+        description="Isian tanpa tanda opsional wajib diisi."
+        back={{ href: "/student?tab=karya-saya", label: "Karya Saya" }}
+      />
 
-      {loadError && (
-        <div className="mb-6 flex items-start gap-2.5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div className="text-xs leading-relaxed">
-            <p className="font-bold">Draf karya gagal dimuat</p>
-            <p className="mt-0.5">{loadError}</p>
-          </div>
-        </div>
-      )}
+      {loadError && <Notice tone="error">Karya gagal dimuat. {loadError}</Notice>}
 
-      {/* ── Form Container ── */}
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* ── BAGIAN 1: Identitas & Program Keahlian ── */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-6">
-          <div className="border-b border-ink-150 pb-4">
-            <h2 className="font-heading text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
-                1
-              </span>
-              <span>Identitas & Program Keahlian</span>
-            </h2>
-            <p className="text-xs text-ink-600 mt-1">
-              Informasi dasar mengenai judul karya dan jurusan asal Anda di SMKN 13.
-            </p>
-          </div>
-
-          {/* Judul Karya */}
-          <div>
-            <label className="block text-xs font-bold text-ink mb-2">
-              Judul Karya Proyek <span className="text-rose-600">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: EduClass — LMS & Presensi QR Cerdas"
-              className="w-full px-4 py-3 rounded-2xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-sm font-sans outline-hidden transition bg-white"
-            />
-          </div>
-
-          {/* Tagline */}
-          <div>
-            <label className="block text-xs font-bold text-ink mb-2">
-              Ringkasan Singkat (Tagline)
-            </label>
-            <input
-              type="text"
-              value={tagline}
-              onChange={(e) => setTagline(e.target.value)}
-              maxLength={MAX_TAGLINE}
-              placeholder="Satu atau dua kalimat pemikat yang merangkum solusi karya Anda"
-              className="w-full px-4 py-3 rounded-2xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-sm font-sans outline-hidden transition bg-white"
-            />
-          </div>
-
-          {/* Program Keahlian & Tahun */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-ink mb-2">
-                Program Keahlian (Jurusan) <span className="text-rose-600">*</span>
-              </label>
-              <div className="grid grid-cols-3 gap-2.5">
-                {[
-                  { id: "rpl", label: "RPL" },
-                  { id: "tkj", label: "TKJ" },
-                  { id: "analis-kimia", label: "Analis Kimia" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleMajorChange(item.id as JurusanSlug)}
-                    className={`py-3 px-3 rounded-xl border text-xs font-bold transition cursor-pointer text-center ${
-                      major === item.id
-                        ? "bg-primary text-white border-primary shadow-xs"
-                        : "bg-white border-ink-150 text-ink-700 hover:border-ink-300 hover:bg-cream"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className={`${CARD} divide-y divide-ink-150`}>
+          <Bagian judul="Identitas karya" keterangan="Guru pembimbing yang dipilih akan memeriksa karya ini.">
             <div>
-              <label className="block text-xs font-bold text-ink mb-2">
-                Tahun Pembuatan
-              </label>
+              <label htmlFor="judul" className={LABEL}>Judul karya</label>
+              <input id="judul" type="text" required value={title} onChange={(e) => setTitle(e.target.value)} className={INPUT} />
+            </div>
+            <div>
+              <label htmlFor="tagline" className={LABEL}>Ringkasan satu kalimat (opsional)</label>
               <input
-                type="number"
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
-                min={2020}
-                max={2030}
-                className="w-full px-4 py-3 rounded-xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-sm font-sans outline-hidden transition bg-white"
+                id="tagline"
+                type="text"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                maxLength={MAX_TAGLINE}
+                className={INPUT}
               />
             </div>
-          </div>
-
-          {/* Guru Pembimbing */}
-          <div>
-            <label className="block text-xs font-bold text-ink mb-2">
-              Guru Pembimbing Kurasi <span className="text-rose-600">*</span>
-            </label>
-            {isLoadingAdvisors ? (
-              <div className="w-full px-4 py-3 rounded-xl border border-ink-150 bg-ink-100 text-ink-400 text-xs flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Memuat daftar guru pembimbing...</span>
-              </div>
-            ) : advisors.length === 0 ? (
-              <div className="w-full px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs">
-                Tidak ada guru pembimbing yang terdaftar untuk jurusan ini saat ini.
-              </div>
-            ) : (
-              <select
-                required
-                value={advisorId}
-                onChange={(e) => setAdvisorId(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-sm font-sans outline-hidden transition bg-white"
-              >
-                <option value="">-- Pilih Guru Pembimbing --</option>
-                {advisors.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} {a.nip ? `(NIP: ${a.nip})` : ""} — {a.majorName}
-                  </option>
-                ))}
-              </select>
-            )}
-            <p className="text-[11px] text-ink-400 mt-1.5">
-              Guru yang dipilih akan menerima draf karya Anda di antrean verifikasi untuk ditinjau kelayakannya.
-            </p>
-          </div>
-        </div>
-
-        {/* ── BAGIAN 2: Pengaturan Visibilitas ── */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-6">
-          <div className="border-b border-ink-150 pb-4">
-            <h2 className="font-heading text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
-                2
-              </span>
-              <span>Pengaturan Visibilitas & Privasi</span>
-            </h2>
-            <p className="text-xs text-ink-600 mt-1">
-              Tentukan apakah karya ini dapat dilihat langsung oleh publik di etalase resmi atau disimpan privat.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
-            <button
-              type="button"
-              onClick={() => setIsPrivate(false)}
-              className={`p-6 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-4 min-h-[160px] ${
-                !isPrivate
-                  ? "bg-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20"
-                  : "bg-cream/40 border-ink-150 hover:bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                    !isPrivate ? "bg-emerald-100 text-emerald-800" : "bg-ink-100 text-ink-600"
-                  }`}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="jurusan" className={LABEL}>Jurusan</label>
+                <select
+                  id="jurusan"
+                  value={major}
+                  onChange={(e) => handleMajorChange(e.target.value as JurusanSlug)}
+                  className={INPUT}
                 >
-                  <Globe className="w-6 h-6" />
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                  Direkomendasikan
-                </span>
+                  {JURUSAN.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}
+                </select>
               </div>
               <div>
-                <span className="font-heading font-bold text-sm text-ink block">Karya Publik</span>
-                <p className="text-xs text-ink-600 mt-1 leading-relaxed">
-                  Tampil di etalase galeri sekolah, dapat dilihat juri, dan dapat menerima minat magang via BKK.
-                </p>
+                <label htmlFor="tahun" className={LABEL}>Tahun pembuatan</label>
+                <input
+                  id="tahun"
+                  type="number"
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  min={2020}
+                  max={2030}
+                  className={INPUT}
+                />
               </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsPrivate(true)}
-              className={`p-6 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-4 min-h-[160px] ${
-                isPrivate
-                  ? "bg-white border-amber-500 shadow-md ring-2 ring-amber-500/20"
-                  : "bg-cream/40 border-ink-150 hover:bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                    isPrivate ? "bg-amber-100 text-amber-800" : "bg-ink-100 text-ink-600"
-                  }`}
+            </div>
+            <div>
+              <label htmlFor="pembimbing" className={LABEL}>Guru pembimbing</label>
+              {!isLoadingAdvisors && advisors.length === 0 ? (
+                <Notice tone="info">Belum ada guru pembimbing yang terdaftar untuk jurusan ini.</Notice>
+              ) : (
+                <select
+                  id="pembimbing"
+                  required
+                  disabled={isLoadingAdvisors}
+                  value={advisorId}
+                  onChange={(e) => setAdvisorId(e.target.value)}
+                  className={INPUT}
                 >
-                  <Lock className="w-6 h-6" />
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                  Internal
-                </span>
-              </div>
-              <div>
-                <span className="font-heading font-bold text-sm text-ink block">Karya Privat</span>
-                <p className="text-xs text-ink-600 mt-1 leading-relaxed">
-                  Hanya dapat dilihat dan diuji oleh Anda dan guru pembimbing kompetensi keahlian.
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* ── BAGIAN 3: Komersialisasi BLUD (Teaching Factory) ── */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-6">
-          <div className="border-b border-ink-150 pb-4">
-            <h2 className="font-heading text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
-                3
-              </span>
-              <span>Komersialisasi & Layanan BLUD</span>
-            </h2>
-            <p className="text-xs text-ink-600 mt-1">
-              Tentukan apakah karya inovasi ini bersedia diperjualbelikan atau dipasarkan melalui unit bisnis Badan Layanan Umum Daerah (BLUD) & Teaching Factory SMKN 13.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
-            {/* Opsi 1: Tidak Diperjualbelikan */}
-            <button
-              type="button"
-              onClick={() => setIsBludReady(false)}
-              className={`p-6 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-4 min-h-[160px] ${
-                !isBludReady
-                  ? "bg-white border-primary shadow-md ring-2 ring-primary/20"
-                  : "bg-cream/40 border-ink-150 hover:bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                    !isBludReady ? "bg-primary/10 text-primary" : "bg-ink-100 text-ink-600"
-                  }`}
-                >
-                  <GraduationCap className="w-6 h-6" />
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-ink-100 text-ink-700 text-[10px] font-bold">
-                  Akademik
-                </span>
-              </div>
-              <div>
-                <span className="font-heading font-bold text-sm text-ink block">Tidak Diperjualbelikan</span>
-                <p className="text-xs text-ink-600 mt-1 leading-relaxed">
-                  Khusus portofolio akademik, uji kompetensi kelulusan, dan dokumentasi riset sekolah (non-komersial).
-                </p>
-              </div>
-            </button>
-
-            {/* Opsi 2: Siap Diperjualbelikan BLUD */}
-            <button
-              type="button"
-              onClick={() => setIsBludReady(true)}
-              className={`p-6 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-4 min-h-[160px] ${
-                isBludReady
-                  ? "bg-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20"
-                  : "bg-cream/40 border-ink-150 hover:bg-white"
-              }`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                    isBludReady ? "bg-emerald-100 text-emerald-800" : "bg-ink-100 text-ink-600"
-                  }`}
-                >
-                  <Store className="w-6 h-6" />
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                  BLUD SMKN 13
-                </span>
-              </div>
-              <div>
-                <span className="font-heading font-bold text-sm text-ink block">Siap Diperjualbelikan</span>
-                <p className="text-xs text-ink-600 mt-1 leading-relaxed">
-                  Karya bersedia ditawarkan, diproduksi, atau dilisensikan kepada mitra industri via unit bisnis BLUD.
-                </p>
-              </div>
-            </button>
-          </div>
-
-          {/* Form Detail Tambahan Jika Siap BLUD */}
-          {isBludReady && (
-            <div className="p-5 rounded-2xl bg-cream/40 border border-ink-150 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-ink mb-2">
-                  Bentuk Penawaran Komersial BLUD <span className="text-rose-600">*</span>
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {[
-                    { id: "produk", label: "Produk Jadi / Lisensi", desc: "Barang fisik atau aplikasi siap pakai" },
-                    { id: "jasa", label: "Jasa Custom Order", desc: "Pengerjaan pesanan kustom industri" },
-                    { id: "pengujian", label: "Jasa Uji / Konsultasi", desc: "Analisis lab atau setup teknis" },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setBludType(item.id)}
-                      className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                        bludType === item.id
-                          ? "bg-white border-primary shadow-xs ring-1 ring-primary/20"
-                          : "bg-white/70 border-ink-150 hover:bg-white"
-                      }`}
-                    >
-                      <p className="text-xs font-bold text-ink">{item.label}</p>
-                      <p className="text-[11px] text-ink-500 mt-0.5 leading-tight">{item.desc}</p>
-                    </button>
+                  <option value="">{isLoadingAdvisors ? "Memuat daftar guru…" : "Pilih guru pembimbing"}</option>
+                  {advisors.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name} ({a.majorName})</option>
                   ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-2">
-                    Estimasi Nilai / Tarif Penawaran (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={bludPrice}
-                    onChange={(e) => setBludPrice(e.target.value)}
-                    placeholder="Contoh: Mulai Rp 1.500.000 atau Sesuai Negosiasi"
-                    className="w-full px-4 py-2.5 rounded-xl border border-ink-150 text-xs text-ink bg-white outline-hidden focus:border-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-2">
-                    Catatan Kesiapan Produksi (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={bludNotes}
-                    onChange={(e) => setBludNotes(e.target.value)}
-                    maxLength={MAX_BLUD_NOTES}
-                    placeholder="Contoh: Memerlukan waktu 2 minggu, bahan dari pemesan"
-                    className="w-full px-4 py-2.5 rounded-xl border border-ink-150 text-xs text-ink bg-white outline-hidden focus:border-primary"
-                  />
-                </div>
-              </div>
-
-              <p className="text-[11px] text-ink-500 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>
-                  Karya yang ditandai siap BLUD akan dikurasi oleh tim Teaching Factory & pengelola unit usaha sekolah.
-                </span>
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* ── BAGIAN 4: Thumbnail Karya (Hanya muncul jika Karya Publik) ── */}
-        {!isPrivate && (
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-6">
-            <div className="border-b border-ink-150 pb-4">
-              <h2 className="font-heading text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
-                  4
-                </span>
-                <span>Thumbnail Karya</span>
-              </h2>
-            </div>
-
-            {/* Cover Image Upload Section */}
-            <div>
-              <label className="block text-xs font-bold text-ink mb-2">
-                Gambar Sampul Utama (16:9) <span className="text-rose-600">*</span>
-              </label>
-
-              {/* Hidden native file input */}
-              <input
-                type="file"
-                ref={coverFileInputRef}
-                accept={ACCEPT_GAMBAR}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleCoverUpload(file);
-                }}
-              />
-
-              {/* Upload Area / Dropzone Persegi */}
-              <div className="p-8 rounded-2xl border-2 border-dashed border-ink-200 bg-cream/20 hover:bg-cream/40 transition flex flex-col items-center justify-center text-center gap-3.5 max-w-sm">
-                <div className="w-14 h-14 rounded-2xl bg-white border border-ink-150 text-primary flex items-center justify-center shadow-xs shrink-0">
-                  {isUploadingCover ? (
-                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                  ) : (
-                    <Upload className="w-6 h-6" />
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-ink">
-                    {isUploadingCover ? "Sedang Mengunggah Gambar..." : "Unggah Thumbnail dari Perangkat"}
-                  </p>
-                  <p className="text-xs text-ink-500 mt-1">
-                    Mendukung JPG, PNG, WebP (Maksimal 10MB)
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => coverFileInputRef.current?.click()}
-                  disabled={isUploadingCover}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-heading font-semibold text-xs hover:bg-primary-dark transition cursor-pointer shadow-xs disabled:opacity-50 mt-1"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>Pilih Thumbnail</span>
-                </button>
-              </div>
-
-              {/* Live Cover Preview (hanya muncul setelah berkas diunggah) */}
-              {coverImage && (
-                <div className="mt-4 p-4 rounded-2xl bg-cream/40 border border-ink-150 max-w-sm">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-ink-700">
-                      Pratinjau Thumbnail Terpilih:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCoverImage("");
-                        if (coverFileInputRef.current) coverFileInputRef.current.value = "";
-                      }}
-                      className="text-xs font-bold text-rose-600 hover:text-rose-700 transition cursor-pointer flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Hapus</span>
-                    </button>
-                  </div>
-                  <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-ink-150 shadow-xs">
-                    <Image src={coverImage} alt="Pratinjau Thumbnail" fill className="object-cover" />
-                  </div>
-                </div>
+                </select>
               )}
             </div>
+          </Bagian>
 
-            {/* Gambar tambahan */}
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs font-bold text-ink">
-                  Gambar Tambahan (Opsional) · {galleryImages.length}/{MAX_GAMBAR - 1}
-                </p>
-                <p className="text-xs text-ink-600 mt-1">
-                  Tampil di halaman karya setelah sampul. Bisa pilih beberapa sekaligus, maksimal 10MB per gambar.
-                </p>
-              </div>
+          <Bagian judul="Isi karya" keterangan="Jelaskan masalah yang diselesaikan, cara kerjanya, dan hasil pengujiannya.">
+            <div>
+              <label htmlFor="deskripsi" className={LABEL}>Deskripsi</label>
+              <textarea
+                id="deskripsi"
+                rows={7}
+                required
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className={INPUT}
+              />
+            </div>
 
-              {galleryImages.length > 0 && (
-                <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {galleryImages.map((url, idx) => (
-                    <li
-                      key={url}
-                      className="relative aspect-[16/9] rounded-xl overflow-hidden border border-ink-150 bg-ink-100"
-                    >
-                      <Image src={url} alt={`Gambar tambahan ${idx + 1}`} fill sizes="240px" className="object-cover" />
+            <div>
+              <label htmlFor="keunggulan" className={LABEL}>Keunggulan (opsional)</label>
+              {mainFeatures.length > 0 && (
+                <ul className="mb-3 divide-y divide-ink-150 border-y border-ink-150">
+                  {mainFeatures.map((item, idx) => (
+                    <li key={idx} className="flex items-start justify-between gap-4 py-2.5 text-sm text-ink-700">
+                      <span>{item}</span>
                       <button
                         type="button"
-                        onClick={() => setGalleryImages((prev) => prev.filter((u) => u !== url))}
-                        aria-label={`Hapus gambar tambahan ${idx + 1}`}
-                        className="absolute top-1.5 right-1.5 p-2 rounded-lg bg-white text-rose-600 hover:bg-rose-50 shadow-xs transition cursor-pointer"
+                        onClick={() => handleRemoveHighlight(idx)}
+                        aria-label={`Hapus keunggulan: ${item}`}
+                        className={LINK}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        Hapus
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
-
-              <input
-                type="file"
-                ref={galleryFileInputRef}
-                accept={ACCEPT_GAMBAR}
-                multiple
-                aria-label="Pilih gambar tambahan"
-                className="hidden"
-                onChange={(e) => {
-                  const files = Array.from(e.target.files ?? []);
-                  e.target.value = "";
-                  if (files.length > 0) handleGalleryUpload(files);
-                }}
-              />
-              {galleryImages.length < MAX_GAMBAR - 1 && (
-                <button
-                  type="button"
-                  onClick={() => galleryFileInputRef.current?.click()}
-                  disabled={isUploadingGallery}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-ink-150 bg-white text-ink font-semibold text-xs hover:bg-cream transition cursor-pointer disabled:opacity-50"
-                >
-                  {isUploadingGallery ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                  <span>{isUploadingGallery ? "Mengunggah..." : "Tambah Gambar"}</span>
-                </button>
-              )}
-              {galleryError && (
-                <p role="alert" className="text-xs text-rose-700">
-                  {galleryError}
-                </p>
-              )}
+              <div className="flex gap-2">
+                <input
+                  id="keunggulan"
+                  type="text"
+                  value={newHighlight}
+                  onChange={(e) => setNewHighlight(e.target.value)}
+                  placeholder="Satu poin, lalu tekan Enter"
+                  className={INPUT}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddHighlight();
+                    }
+                  }}
+                />
+                <button type="button" onClick={handleAddHighlight} className={BTN_SECONDARY}>Tambah</button>
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* ── BAGIAN: Narasi Solusi & Poin Inovasi ── */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-6">
-          <div className="border-b border-ink-150 pb-4">
-            <h2 className="font-heading text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
-                {!isPrivate ? 5 : 4}
-              </span>
-              <span>Narasi Solusi & Poin Inovasi</span>
-            </h2>
-            <p className="text-xs text-ink-600 mt-1">
-              Uraikan latar belakang masalah, cara kerja, dan poin keunggulan karya Anda.
-            </p>
-          </div>
+            <div>
+              <p className={LABEL}>{teks.alat}</p>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {[...new Set([...TOOLS_BY_MAJOR[major], ...selectedTools])].map((tool) => {
+                  const dipilih = selectedTools.includes(tool);
+                  return (
+                    <button
+                      key={tool}
+                      type="button"
+                      aria-pressed={dipilih}
+                      onClick={() => handleToggleTool(tool)}
+                      className={`cursor-pointer rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                        dipilih
+                          ? "border-primary bg-primary/10 font-medium text-primary"
+                          : "border-ink-150 text-ink-700 hover:bg-ink-100"
+                      }`}
+                    >
+                      {tool}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  aria-label={teks.alatLain}
+                  value={customToolInput}
+                  onChange={(e) => setCustomToolInput(e.target.value)}
+                  placeholder={teks.alatLain}
+                  className={INPUT}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddCustomTool();
+                    }
+                  }}
+                />
+                <button type="button" onClick={handleAddCustomTool} className={BTN_SECONDARY}>Tambah</button>
+              </div>
+            </div>
 
-          {/* Deskripsi Lengkap */}
-          <div>
-            <label className="block text-xs font-bold text-ink mb-2">
-              Deskripsi Lengkap Karya <span className="text-rose-600">*</span>
-            </label>
-            <textarea
-              rows={5}
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Jelaskan latar belakang, arsitektur teknis, dan hasil pengujian karya ini..."
-              className="w-full px-4 py-3 rounded-2xl border border-ink-150 focus:border-primary focus:ring-2 focus:ring-primary/10 text-sm font-sans outline-hidden transition leading-relaxed bg-white"
-            />
-          </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="tautan1" className={LABEL}>{teks.tautan1}</label>
+                <input
+                  id="tautan1"
+                  type="url"
+                  value={demoUrl}
+                  onChange={(e) => setDemoUrl(e.target.value)}
+                  placeholder="https://"
+                  className={INPUT}
+                />
+              </div>
+              <div>
+                <label htmlFor="tautan2" className={LABEL}>{teks.tautan2}</label>
+                <input
+                  id="tautan2"
+                  type="url"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  placeholder="https://"
+                  className={INPUT}
+                />
+              </div>
+            </div>
+          </Bagian>
 
-          {/* Poin Solusi / Highlights */}
-          <div>
-            <label className="block text-xs font-bold text-ink mb-2">
-              Poin Keunggulan / Fitur Utama
-            </label>
-            <div className="space-y-2 mb-3">
-              {mainFeatures.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cream/40 border border-ink-150 text-xs sm:text-sm text-ink-700"
-                >
-                  <span className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{item}</span>
-                  </span>
+          <Bagian judul="Siapa yang bisa melihat" keterangan="Bisa diubah lagi selama karya belum disetujui.">
+            <fieldset className="grid gap-3">
+              <legend className="sr-only">Visibilitas karya</legend>
+              <Pilihan
+                name="visibilitas"
+                checked={!isPrivate}
+                onChange={() => setIsPrivate(false)}
+                label="Publik"
+                desc="Dikirim ke guru untuk dikurasi, lalu tayang di galeri setelah disetujui."
+              />
+              <Pilihan
+                name="visibilitas"
+                checked={isPrivate}
+                onChange={() => setIsPrivate(true)}
+                label="Privat"
+                desc="Disimpan sebagai draf dan tidak tampil di galeri."
+              />
+            </fieldset>
+          </Bagian>
+
+          {!isPrivate && (
+            <Bagian judul="Gambar" keterangan="JPG, PNG, atau WebP, maksimal 10 MB per gambar. Sampul paling pas dengan rasio 16:9.">
+              <div>
+                <p className={LABEL}>Gambar sampul</p>
+                <input
+                  type="file"
+                  ref={coverFileInputRef}
+                  accept={ACCEPT_GAMBAR}
+                  aria-label="Pilih gambar sampul"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) handleCoverUpload(file);
+                  }}
+                />
+                {coverImage && (
+                  <div className="relative mb-3 aspect-[16/9] max-w-md overflow-hidden rounded-lg border border-ink-150 bg-ink-100">
+                    <Image src={coverImage} alt="Pratinjau sampul" fill sizes="450px" className="object-cover" />
+                  </div>
+                )}
+                <div className="flex items-center gap-4">
                   <button
                     type="button"
-                    onClick={() => handleRemoveHighlight(idx)}
-                    className="text-ink-300 hover:text-rose-600 transition"
+                    onClick={() => coverFileInputRef.current?.click()}
+                    disabled={isUploadingCover}
+                    className={BTN_SECONDARY}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {isUploadingCover ? "Mengunggah…" : coverImage ? "Ganti Sampul" : "Pilih Sampul"}
                   </button>
+                  {coverImage && (
+                    <button type="button" onClick={() => setCoverImage("")} className={LINK}>Hapus sampul</button>
+                  )}
                 </div>
-              ))}
-            </div>
+                {coverError && <p role="alert" className="mt-2 text-sm text-rose-600">{coverError}</p>}
+              </div>
 
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newHighlight}
-                onChange={(e) => setNewHighlight(e.target.value)}
-                placeholder="Tambahkan poin solusi inovasi..."
-                className="flex-1 px-4 py-2.5 rounded-xl border border-ink-150 text-xs sm:text-sm outline-hidden focus:border-primary bg-white"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddHighlight();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                onClick={handleAddHighlight}
-                className="px-4 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-dark transition cursor-pointer"
-              >
-                + Tambah
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ── BAGIAN: Alat, Bahasa & Tautan Eksternal (Adaptif Jurusan) ── */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-white border border-ink-150 shadow-xs space-y-6">
-          <div className="border-b border-ink-150 pb-4">
-            <h2 className="font-heading text-base sm:text-lg font-bold text-ink flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">
-                {!isPrivate ? 6 : 5}
-              </span>
-              <span>{MAJOR_SECTION_CONFIG[major]?.title || "Teknologi, Instrumen & Tautan Proyek"}</span>
-            </h2>
-            <p className="text-xs text-ink-600 mt-1">
-              {MAJOR_SECTION_CONFIG[major]?.description ||
-                "Pilih instrumen atau teknologi yang digunakan serta sematkan tautan proyek."}
-            </p>
-          </div>
-
-          {/* Tools & Skills selection */}
-          <div>
-            <label className="block text-xs font-bold text-ink mb-2">
-              {MAJOR_SECTION_CONFIG[major]?.toolsLabel || "Teknologi / Alat Praktik yang Digunakan"}
-            </label>
-            <div className="flex flex-wrap gap-2 mb-4">
-              {(TOOLS_BY_MAJOR[major] || []).map((tool) => {
-                const isSelected = selectedTools.includes(tool);
-                return (
+              <div>
+                <p className={LABEL}>
+                  Gambar tambahan (opsional), {galleryImages.length} dari {MAX_GAMBAR - 1}
+                </p>
+                {galleryImages.length > 0 && (
+                  <ul className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {galleryImages.map((url, idx) => (
+                      <li key={url} className="space-y-1">
+                        <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-ink-150 bg-ink-100">
+                          <Image src={url} alt={`Gambar tambahan ${idx + 1}`} fill sizes="200px" className="object-cover" />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setGalleryImages((prev) => prev.filter((u) => u !== url))}
+                          aria-label={`Hapus gambar tambahan ${idx + 1}`}
+                          className={LINK}
+                        >
+                          Hapus
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <input
+                  type="file"
+                  ref={galleryFileInputRef}
+                  accept={ACCEPT_GAMBAR}
+                  multiple
+                  aria-label="Pilih gambar tambahan"
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    if (files.length > 0) handleGalleryUpload(files);
+                  }}
+                />
+                {galleryImages.length < MAX_GAMBAR - 1 && (
                   <button
-                    key={tool}
                     type="button"
-                    onClick={() => handleToggleTool(tool)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
-                      isSelected
-                        ? "bg-primary text-white border-primary shadow-xs"
-                        : "bg-white text-ink-700 border-ink-150 hover:bg-cream"
-                    }`}
+                    onClick={() => galleryFileInputRef.current?.click()}
+                    disabled={isUploadingGallery}
+                    className={BTN_SECONDARY}
                   >
-                    {isSelected ? `✓ ${tool}` : `+ ${tool}`}
+                    {isUploadingGallery ? "Mengunggah…" : "Tambah Gambar"}
                   </button>
-                );
-              })}
-            </div>
+                )}
+                {galleryError && <p role="alert" className="mt-2 text-sm text-rose-600">{galleryError}</p>}
+              </div>
+            </Bagian>
+          )}
 
-            {/* Custom tool add */}
-            <div className="flex gap-2 max-w-sm">
-              <input
-                type="text"
-                value={customToolInput}
-                onChange={(e) => setCustomToolInput(e.target.value)}
-                placeholder={MAJOR_SECTION_CONFIG[major]?.customPlaceholder || "Alat/metode lain..."}
-                className="flex-1 px-3 py-2 rounded-xl border border-ink-150 text-xs text-ink bg-white outline-hidden focus:border-primary"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddCustomTool();
-                  }
-                }}
+          <Bagian judul="Penawaran lewat BLUD" keterangan="BLUD adalah unit usaha sekolah yang memasarkan karya dan jasa siswa.">
+            <fieldset className="grid gap-3">
+              <legend className="sr-only">Kesediaan dijual</legend>
+              <Pilihan
+                name="blud"
+                checked={!isBludReady}
+                onChange={() => setIsBludReady(false)}
+                label="Tidak dijual"
+                desc="Karya hanya untuk portofolio dan dokumentasi sekolah."
               />
-              <button
-                type="button"
-                onClick={handleAddCustomTool}
-                className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-dark transition cursor-pointer shadow-xs shrink-0"
-              >
-                + Tambah
-              </button>
-            </div>
-          </div>
-
-          {/* External links */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-ink-150">
-            <div>
-              <label className="block text-xs font-bold text-ink mb-2">
-                {MAJOR_SECTION_CONFIG[major]?.link1Label || "Tautan Live Demo / Aplikasi (Opsional)"}
-              </label>
-              <input
-                type="url"
-                value={demoUrl}
-                onChange={(e) => setDemoUrl(e.target.value)}
-                placeholder={MAJOR_SECTION_CONFIG[major]?.link1Placeholder || "https://..."}
-                className="w-full px-3 py-2.5 rounded-xl border border-ink-150 text-xs text-ink bg-white outline-hidden focus:border-primary"
+              <Pilihan
+                name="blud"
+                checked={isBludReady}
+                onChange={() => setIsBludReady(true)}
+                label="Bersedia ditawarkan"
+                desc="Karya bisa diproduksi, dijual, atau dilisensikan lewat BLUD."
               />
-            </div>
+            </fieldset>
 
-            <div>
-              <label className="block text-xs font-bold text-ink mb-2">
-                {MAJOR_SECTION_CONFIG[major]?.link2Label || "Tautan Repositori GitHub / Git (Opsional)"}
-              </label>
-              <input
-                type="url"
-                value={githubUrl}
-                onChange={(e) => setGithubUrl(e.target.value)}
-                placeholder={MAJOR_SECTION_CONFIG[major]?.link2Placeholder || "https://github.com/..."}
-                className="w-full px-3 py-2.5 rounded-xl border border-ink-150 text-xs text-ink bg-white outline-hidden focus:border-primary"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* ── Submit Action Toolbar ── */}
-        <div className="flex flex-col items-center justify-center gap-2.5 p-6 rounded-2xl bg-white border border-ink-150 shadow-xs text-center">
-          <button
-            type="submit"
-            disabled={isLoading || isUploadingCover || isUploadingGallery}
-            className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-primary text-white font-heading font-bold text-xs sm:text-sm hover:bg-primary-dark transition shadow-md cursor-pointer disabled:opacity-50"
-          >
-            {isLoading ? (
+            {isBludReady && (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{editId ? "Menyimpan Perubahan..." : "Menerbitkan ke Database..."}</span>
-              </>
-            ) : editId ? (
-              <>
-                <Save className="w-4 h-4 text-accent" />
-                <span>{isPrivate ? "Simpan Perubahan Draf" : "Simpan Perubahan Karya"}</span>
-              </>
-            ) : (
-              <>
-                <Upload className="w-4 h-4 text-accent" />
-                <span>Simpan & Terbitkan Karya</span>
+                <div>
+                  <label htmlFor="blud-bentuk" className={LABEL}>Bentuk penawaran</label>
+                  <select id="blud-bentuk" value={bludType} onChange={(e) => setBludType(e.target.value)} className={INPUT}>
+                    {BENTUK_BLUD.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+                  </select>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="blud-harga" className={LABEL}>Estimasi harga (opsional)</label>
+                    <input
+                      id="blud-harga"
+                      type="text"
+                      value={bludPrice}
+                      onChange={(e) => setBludPrice(e.target.value)}
+                      placeholder="Misalnya mulai Rp 1.500.000"
+                      className={INPUT}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="blud-catatan" className={LABEL}>Kesiapan produksi (opsional)</label>
+                    <input
+                      id="blud-catatan"
+                      type="text"
+                      value={bludNotes}
+                      onChange={(e) => setBludNotes(e.target.value)}
+                      maxLength={MAX_BLUD_NOTES}
+                      placeholder="Misalnya butuh 2 minggu"
+                      className={INPUT}
+                    />
+                  </div>
+                </div>
               </>
             )}
+          </Bagian>
+        </div>
+
+        {formError && <Notice tone="error">{formError}</Notice>}
+
+        <div className="flex justify-end">
+          <button type="submit" disabled={isLoading || isUploadingCover || isUploadingGallery} className={BTN_PRIMARY}>
+            {editId ? "Simpan Perubahan" : isPrivate ? "Simpan Draf" : "Ajukan Karya"}
           </button>
-          <p className="text-xs text-ink-500">
-            {editId
-              ? "Perubahan langsung diperbarui pada karya ini."
-              : "Pastikan semua data sudah lengkap"}
-          </p>
         </div>
       </form>
     </DashboardLayout>

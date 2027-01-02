@@ -19,7 +19,6 @@
 import React from "react"
 import {
   Bookmark,
-  Building2,
   ClipboardList,
   LayoutDashboard,
   Search,
@@ -43,13 +42,13 @@ const NAV_ITEMS: ShellNavItem[] = [
   },
   {
     key: "katalog",
-    label: "Jelajahi Katalog",
+    label: "Katalog Karya",
     href: "/company/katalog",
     icon: Search,
   },
   {
     key: "tersimpan",
-    label: "Talenta Tersimpan",
+    label: "Karya Tersimpan",
     href: "/company/tersimpan",
     icon: Bookmark,
   },
@@ -69,8 +68,6 @@ const NAV_ITEMS: ShellNavItem[] = [
 
 interface CompanyLayoutProps {
   children: React.ReactNode
-  /** Judul halaman untuk breadcrumb (opsional) */
-  pageTitle?: string
 }
 
 export default function CompanyLayout({
@@ -89,8 +86,6 @@ export default function CompanyLayout({
         },
       ]}
       roleLabel="Mitra Perusahaan"
-      roleIcon={Building2}
-      searchPlaceholder="Cari karya siswa atau talenta tersimpan..."
       signOutCallbackUrl="/"
     >
       {children}

@@ -1,28 +1,11 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import AdminLayout from "@/components/admin/AdminLayout"
 import {
-  ArrowLeft,
-  ChevronRight,
-  Building2,
-  Mail,
-  Contact,
-  CalendarDays,
-  Briefcase,
-  FileText,
-  ExternalLink,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Loader2,
-  AlertCircle,
-  ShieldCheck,
-  Check,
-  X,
-} from "lucide-react"
+  BTN_DANGER, BTN_PRIMARY, CARD, DataList, H2, INPUT, LABEL, LINK, Loading, Notice, PageHeader, Quote, Status,
+} from "@/components/dashboard/kit"
 
 type StatusMitra = "pending" | "disetujui" | "ditolak"
 
@@ -52,8 +35,6 @@ export type MitraReviewOrigin = {
   queueLabel: string
   /** Label breadcrumb halaman aktif */
   currentLabel: string
-  /** Judul kartu identitas perusahaan */
-  companyCardTitle: string
   /** Label tombol persetujuan */
   approveLabel: string
   /** Label tombol penolakan */
@@ -66,9 +47,8 @@ export type MitraReviewOrigin = {
 
 export const bkkReviewOrigin: MitraReviewOrigin = {
   queueHref: "/admin/bkk",
-  queueLabel: "BKK & Kemitraan",
+  queueLabel: "BKK & Mitra",
   currentLabel: "Review Pengajuan",
-  companyCardTitle: "Perusahaan Mitra",
   approveLabel: "Setujui Kemitraan",
   rejectLabel: "Tolak Pengajuan",
   approveSuccess: "Akun mitra berhasil disetujui. Notifikasi dikirim otomatis ke perusahaan.",
@@ -79,7 +59,6 @@ export const rekrutmenReviewOrigin: MitraReviewOrigin = {
   queueHref: "/admin/pendaftaran-mitra",
   queueLabel: "Pendaftaran Mitra",
   currentLabel: "Review Permohonan Rekrutmen",
-  companyCardTitle: "Perusahaan Pemohon Rekrutmen",
   approveLabel: "Setujui Rekrutmen",
   rejectLabel: "Tolak Permohonan",
   approveSuccess: "Permohonan rekrutmen disetujui — kuota siap dibuka ke siswa.",
@@ -91,23 +70,11 @@ interface MitraReviewViewProps {
   origin: MitraReviewOrigin
 }
 
-const statusStyles: Record<StatusMitra, { label: string; badge: string; icon: React.ElementType }> = {
-  pending: {
-    label: "Menunggu Verifikasi",
-    badge: "bg-amber-50 text-amber-700 border-amber-200",
-    icon: Clock,
-  },
-  disetujui: {
-    label: "Disetujui",
-    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    icon: CheckCircle2,
-  },
-  ditolak: {
-    label: "Ditolak",
-    badge: "bg-rose-50 text-rose-700 border-rose-200",
-    icon: XCircle,
-  },
-}
+const STATUS_MITRA = {
+  pending: { label: "Menunggu verifikasi", tone: "tunggu" },
+  disetujui: { label: "Disetujui", tone: "ok" },
+  ditolak: { label: "Ditolak", tone: "tolak" },
+} as const
 
 function formatDate(iso: string) {
   try {
@@ -203,325 +170,89 @@ export default function MitraReviewView({ userId, origin }: MitraReviewViewProps
     }
   }
 
-  const status = mitra?.status ?? "pending"
-  const StatusIcon = statusStyles[status].icon
+  const back = { href: origin.queueHref, label: origin.queueLabel }
+
+  if (loading) return <AdminLayout><Loading label="Memuat pengajuan" /></AdminLayout>
+  if (loadError || !mitra) {
+    return (
+      <AdminLayout>
+        <PageHeader title="Data mitra tidak dapat ditampilkan" description={loadError} back={back} />
+      </AdminLayout>
+    )
+  }
+
+  const status = STATUS_MITRA[mitra.status]
 
   return (
     <AdminLayout>
-      <div className="space-y-6 animate-in fade-in duration-200">
-        {/* ── Breadcrumb & tombol kembali ───────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href={origin.queueHref}
-              title={`Kembali ke ${origin.queueLabel}`}
-              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition flex items-center justify-center cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                <Link href={origin.queueHref} className="hover:text-slate-600 transition">
-                  {origin.queueLabel}
-                </Link>
-                <ChevronRight className="w-3 h-3 shrink-0" />
-                <span>{origin.currentLabel}</span>
-              </div>
-              <h1 className="font-heading text-lg font-bold text-slate-900 leading-snug truncate mt-0.5">
-                {loading ? "Memuat pengajuan..." : mitra?.namaPerusahaan || origin.currentLabel}
-              </h1>
-            </div>
-          </div>
+      <PageHeader title={mitra.namaPerusahaan} description={origin.currentLabel} back={back} />
 
-          {!loading && !loadError && mitra && (
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold shrink-0 ${
-                statusStyles[status].badge
-              }`}
-            >
-              <StatusIcon className="w-3.5 h-3.5" />
-              {statusStyles[status].label}
-            </span>
+      {feedback && <Notice tone={feedback.type === "success" ? "ok" : "error"}>{feedback.text}</Notice>}
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className={`${CARD} space-y-6 p-6`}>
+          <Status tone={status.tone}>{status.label}</Status>
+          <DataList
+            items={[
+              ["Narahubung", mitra.namaKontak],
+              ["Email", mitra.email],
+              ["Bidang usaha", mitra.bidang],
+              ["Tanggal daftar", formatDate(mitra.terdaftarPada)],
+              ["Dokumen legalitas", mitra.dokumenUrl ? (
+                <a key="dok" href={mitra.dokumenUrl} target="_blank" rel="noreferrer" className={LINK}>Lihat dokumen</a>
+              ) : "Tidak ada dokumen diunggah"],
+              ...(isPending
+                ? []
+                : [[
+                    "Diputuskan oleh",
+                    [mitra.verifiedBy, mitra.verifiedAt && formatDate(mitra.verifiedAt)].filter(Boolean).join(", "),
+                  ] as [string, string]]),
+            ]}
+          />
+          {mitra.catatanVerifikasi && (
+            <Quote label={isPending ? "Pengajuan ulang. Alasan penolakan sebelumnya" : "Alasan"}>
+              {mitra.catatanVerifikasi}
+            </Quote>
           )}
         </div>
 
-        {/* ── Umpan balik keputusan ─────────────────────────────────── */}
-        {feedback && (
-          <div
-            className={`p-4 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in ${
-              feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                : "bg-rose-50 text-rose-800 border border-rose-200"
-            }`}
-          >
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{feedback.text}</span>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-16 flex flex-col items-center justify-center text-slate-400 gap-2">
-            <Loader2 className="w-6 h-6 animate-spin text-[#891337]" />
-            <span className="text-xs">Memuat detail pengajuan mitra...</span>
-          </div>
-        ) : loadError || !mitra ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center">
-            <AlertCircle className="w-10 h-10 text-rose-400 mx-auto mb-3" />
-            <p className="text-sm font-bold text-slate-800">Data mitra tidak dapat ditampilkan</p>
-            <p className="text-xs text-slate-500 mt-1">{loadError}</p>
-            <Link
-              href={origin.queueHref}
-              className="inline-flex items-center gap-2 mt-5 px-4 py-2 rounded-xl bg-[#891337] hover:bg-[#6b1426] text-white text-xs font-bold transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Kembali ke {origin.queueLabel}
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* ── Kolom kiri: identitas & berkas ───────────────────── */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Identitas perusahaan */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#891337]/10 text-[#891337] flex items-center justify-center shrink-0">
-                    <Building2 className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      {origin.companyCardTitle}
-                    </span>
-                    <h2 className="font-heading text-base font-bold text-slate-900 leading-snug mt-0.5 break-words">
-                      {mitra.namaPerusahaan}
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {mitra.bidang || "Bidang industri belum diisi"}
-                    </p>
-                  </div>
-                </div>
-
-                <dl className="border-t border-slate-100 divide-y divide-slate-100">
-                  <div className="flex items-start justify-between gap-4 py-3">
-                    <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">
-                      <Contact className="w-3.5 h-3.5 text-[#891337]/70" />
-                      Nama Kontak PIC
-                    </dt>
-                    <dd className="text-xs font-semibold text-slate-800 text-right break-words">
-                      {mitra.namaKontak}
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-4 py-3">
-                    <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">
-                      <Mail className="w-3.5 h-3.5 text-[#891337]/70" />
-                      Email Terdaftar
-                    </dt>
-                    <dd className="text-xs font-semibold text-slate-800 text-right font-mono break-all">
-                      {mitra.email}
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-4 py-3">
-                    <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">
-                      <Briefcase className="w-3.5 h-3.5 text-[#891337]/70" />
-                      Bidang Industri
-                    </dt>
-                    <dd className="text-xs font-semibold text-slate-800 text-right break-words">
-                      {mitra.bidang || "—"}
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-4 py-3">
-                    <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">
-                      <CalendarDays className="w-3.5 h-3.5 text-[#891337]/70" />
-                      Tanggal Registrasi
-                    </dt>
-                    <dd className="text-xs font-semibold text-slate-800 text-right">
-                      {formatDate(mitra.terdaftarPada)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* Dokumen legalitas */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#891337]" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Dokumen Legalitas Perusahaan
-                  </h3>
-                </div>
-
-                {mitra.dokumenUrl ? (
-                  <a
-                    href={mitra.dokumenUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 hover:border-slate-300 transition group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="block text-xs font-bold text-slate-800 truncate">
-                          Berkas legalitas terunggah
-                        </span>
-                        <span className="block text-[11px] text-slate-500 truncate">{mitra.dokumenUrl}</span>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#891337] shrink-0">
-                      Buka
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </span>
-                  </a>
-                ) : (
-                  <p className="text-xs text-slate-400 italic p-4 rounded-2xl bg-slate-50/70 border border-slate-100">
-                    Mitra tidak melampirkan dokumen legalitas.
-                  </p>
-                )}
-              </div>
-
-              {/* Panduan peninjauan */}
-              <div className="p-5 rounded-3xl bg-slate-50 border border-slate-200/80 space-y-3">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#891337]" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Hal yang Perlu Ditinjau
-                  </h3>
-                </div>
-                <ul className="space-y-2">
-                  {[
-                    "Kesesuaian nama perusahaan pada berkas legalitas dengan data pendaftaran.",
-                    "Relevansi bidang industri mitra dengan program keahlian siswa SMKN 13 Bandung.",
-                    "Validitas kontak PIC (nama dan email resmi perusahaan) untuk komunikasi lanjutan.",
-                  ].map((poin) => (
-                    <li key={poin} className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
-                      <Check className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
-                      <span>{poin}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+        {isPending && (
+          <aside className={`${CARD} space-y-4 p-5 lg:sticky lg:top-6`}>
+            <h2 className={H2}>Keputusan</h2>
+            <p className="text-sm text-ink-600">
+              Cocokkan nama perusahaan dengan dokumennya, dan pastikan email narahubung resmi.
+            </p>
+            <div>
+              <label htmlFor="catatan-mitra" className={LABEL}>Alasan penolakan</label>
+              <textarea
+                id="catatan-mitra"
+                rows={4}
+                value={catatan}
+                onChange={(e) => setCatatan(e.target.value)}
+                disabled={processing !== null}
+                className={INPUT}
+              />
+              <p className="mt-1 text-xs text-ink-600">Hanya diperlukan saat menolak, minimal 10 karakter.</p>
             </div>
-
-            {/* ── Kolom kanan: keputusan verifikasi ─────────────────── */}
-            <div className="lg:col-span-5">
-              <div className="lg:sticky lg:top-6 space-y-6">
-                <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Keputusan Verifikasi
-                  </h3>
-
-                  <div className="space-y-2">
-                    <label className="block text-[11px] font-bold text-slate-600">
-                      Catatan untuk Mitra
-                      <span className="text-slate-400 font-medium ml-1">
-                        (opsional saat menyetujui, wajib saat menolak)
-                      </span>
-                    </label>
-                    <textarea
-                      rows={5}
-                      value={catatan}
-                      onChange={(e) => setCatatan(e.target.value)}
-                      disabled={!isPending || processing !== null}
-                      placeholder="Tulis alasan penolakan atau catatan tambahan agar mitra dapat menindaklanjuti (minimal 10 karakter untuk penolakan)..."
-                      className="w-full text-xs p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#891337]/15 focus:border-[#891337] transition font-sans leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
-                    />
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
-                      <span>Catatan dikirim sebagai notifikasi ke mitra</span>
-                      <span className={catatanValid ? "text-emerald-600 font-bold" : ""}>
-                        {catatan.trim().length} / 10 karakter
-                      </span>
-                    </div>
-                  </div>
-
-                  {isPending && mitra.catatanVerifikasi && (
-                    <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50 text-xs text-amber-800 leading-relaxed">
-                      <p className="font-bold">Pengajuan ulang. Alasan penolakan sebelumnya:</p>
-                      <p className="mt-1">{mitra.catatanVerifikasi}</p>
-                    </div>
-                  )}
-
-                  {isPending ? (
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        disabled={processing !== null || !catatanValid}
-                        onClick={() => submitKeputusan("tolak")}
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {processing === "tolak" ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <X className="w-4 h-4" />
-                        )}
-                        {origin.rejectLabel}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={processing !== null}
-                        onClick={() => submitKeputusan("setujui")}
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm shadow-emerald-600/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {processing === "setujui" ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Check className="w-4 h-4" />
-                        )}
-                        {origin.approveLabel}
-                      </button>
-
-                      <p className="text-[10px] text-slate-400 text-center leading-relaxed">
-                        Keputusan langsung tersinkronisasi ke status akun mitra dan dikirim sebagai notifikasi.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className={`p-4 rounded-2xl border text-xs font-semibold ${statusStyles[status].badge}`}>
-                        <span className="flex items-center gap-1.5">
-                          <StatusIcon className="w-4 h-4 shrink-0" />
-                          Pengajuan ini sudah diproses
-                        </span>
-                        {mitra.catatanVerifikasi && (
-                          <p className="mt-2 font-medium leading-relaxed">Alasan: {mitra.catatanVerifikasi}</p>
-                        )}
-                      </div>
-
-                      <dl className="border-t border-slate-100 divide-y divide-slate-100">
-                        <div className="flex items-start justify-between gap-4 py-3">
-                          <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400 pt-0.5">
-                            Diverifikasi Oleh
-                          </dt>
-                          <dd className="text-xs font-semibold text-slate-800 text-right">
-                            {mitra.verifiedBy || "—"}
-                          </dd>
-                        </div>
-                        <div className="flex items-start justify-between gap-4 py-3">
-                          <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400 pt-0.5">
-                            Tanggal Verifikasi
-                          </dt>
-                          <dd className="text-xs font-semibold text-slate-800 text-right">
-                            {mitra.verifiedAt ? formatDate(mitra.verifiedAt) : "—"}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      <Link
-                        href={origin.queueHref}
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        Kembali ke {origin.queueLabel}
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              </div>
+            <div className="grid gap-2">
+              <button
+                type="button"
+                disabled={processing !== null}
+                onClick={() => submitKeputusan("setujui")}
+                className={BTN_PRIMARY}
+              >
+                {processing === "setujui" ? "Memproses…" : origin.approveLabel}
+              </button>
+              <button
+                type="button"
+                disabled={processing !== null || !catatanValid}
+                onClick={() => submitKeputusan("tolak")}
+                className={BTN_DANGER}
+              >
+                {processing === "tolak" ? "Memproses…" : origin.rejectLabel}
+              </button>
             </div>
-          </div>
+          </aside>
         )}
       </div>
     </AdminLayout>

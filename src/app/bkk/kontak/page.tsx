@@ -18,12 +18,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import BKKLayout from "@/components/bkk/BKKLayout";
+import { TUJUAN_MINAT as TUJUAN_LABEL } from "@/lib/status-minat";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FilterDropdown } from "@/components/ui/FilterDropdown";
 import {
-  MessageSquare, Clock, Loader2, AlertCircle, Eye,
-  CheckCircle2, XCircle, Send, HelpCircle, Building2, Medal,
-} from "lucide-react";
+  BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Modal, Notice,
+  PageHeader, Quote, Status, TABLE, Tabs, TD, TH,
+} from "@/components/dashboard/kit";
 
 // ── Tipe ───────────────────────────────────────────────────────────────────
 
@@ -59,19 +59,13 @@ type AntrianItem = {
 
 // ── Pemetaan status & tujuan (samakan dengan company/riwayat) ──────────────
 
-const STATUS_MAP: Record<StatusKey, { label: string; color: string }> = {
-  terkirim:    { label: "Terkirim, menunggu ditinjau", color: "bg-blue-100 text-blue-700 border-blue-200" },
-  ditinjau:    { label: "Sedang ditinjau BKK",         color: "bg-amber-100 text-amber-700 border-amber-200" },
-  klarifikasi: { label: "Menunggu klarifikasi",        color: "bg-amber-100 text-amber-800 border-amber-200" },
-  diteruskan:  { label: "Diteruskan ke siswa",         color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  ditolak:     { label: "Tidak dapat diproses",        color: "bg-rose-100 text-rose-700 border-rose-200" },
-};
-
-const TUJUAN_LABEL: Record<string, string> = {
-  magang:     "Magang / PKL",
-  kerja:      "Rekrutmen Kerja",
-  kolaborasi: "Kolaborasi Proyek",
-};
+const STATUS_MAP = {
+  terkirim:    { label: "Menunggu ditinjau",    tone: "info" },
+  ditinjau:    { label: "Sedang ditinjau",      tone: "tunggu" },
+  klarifikasi: { label: "Menunggu klarifikasi", tone: "tunggu" },
+  diteruskan:  { label: "Diteruskan ke siswa",  tone: "ok" },
+  ditolak:     { label: "Tidak dapat diproses", tone: "tolak" },
+} as const;
 
 /** Permintaan final tidak bisa diproses ulang. */
 const isFinal = (s: StatusKey) => s === "diteruskan" || s === "ditolak";
@@ -146,231 +140,111 @@ function DetailModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="w-full max-w-xl bg-white rounded-2xl border border-ink-150 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-
-        {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-ink-150">
-          <p className="text-xs font-mono text-ink-600 mb-0.5">Detail Permintaan Kontak</p>
-          <h2 className="font-heading text-xl font-bold text-ink">{item.perusahaan.nama}</h2>
-          <span className={`inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full border text-xs font-semibold ${statusInfo.color}`}>
-            {statusInfo.label}
-          </span>
-        </div>
-
-        {/* Isi */}
-        <div className="px-6 py-5 space-y-5 overflow-y-auto">
-
-          {/* Karya yang diminta */}
-          <div className="rounded-2xl border border-ink-150 bg-ink-100/30 p-4">
-            <p className="text-xs font-mono text-ink-600 mb-1">Karya yang diminta</p>
-            <p className="font-heading text-base font-bold text-ink">{item.karya.title}</p>
-            <p className="text-sm text-ink-700 mt-0.5">
-              {item.karya.siswaNama} · {item.karya.jurusanNama} · {item.karya.year}
-            </p>
-          </div>
-
-          {item.status === "diteruskan" && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-bold text-emerald-800">
-                  <Medal className="w-4 h-4" aria-hidden="true" />
-                  Diminati Industri
-                </p>
-                <p className="text-sm text-emerald-800 mt-0.5">
-                  {item.karya.diminatiIndustri
-                    ? "Badge ini sedang tampil di galeri."
-                    : "Tandai karya ini di galeri dan beri tahu siswanya."}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={ubahBadge}
-                className="rounded-full border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 transition-colors"
-              >
-                {item.karya.diminatiIndustri ? "Cabut Badge" : "Beri Badge"}
-              </button>
-            </div>
-          )}
-
-          {/* Data perusahaan */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Nama kontak</p>
-              <p className="text-sm font-semibold text-ink">{item.perusahaan.kontak}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Email</p>
-              <p className="text-sm font-semibold text-ink font-mono truncate">{item.perusahaan.email}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Bidang usaha</p>
-              <p className="text-sm text-ink-700">{item.perusahaan.bidang ?? "—"}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Tujuan</p>
-              <p className="text-sm text-ink-700">{TUJUAN_LABEL[item.tujuan] ?? item.tujuan}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Tanggal masuk</p>
-              <p className="text-sm text-ink-700">{formatDate(item.createdAt)}</p>
-            </div>
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Sudah menunggu</p>
-              <p className="text-sm text-ink-700">{daysAgo(item.createdAt)}</p>
-            </div>
-          </div>
-
-          {/* Pesan perusahaan */}
-          <div>
-            <p className="text-xs font-mono text-ink-600 mb-1">Pesan dari perusahaan</p>
-            <p className="text-sm text-ink-700 whitespace-pre-wrap max-w-[65ch] rounded-xl border border-ink-150 bg-ink-100/30 px-4 py-3">
-              {item.pesan}
-            </p>
-          </div>
-
-          {/* Catatan BKK sebelumnya */}
-          {item.catatanBkk && (
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Catatan BKK</p>
-              <p className="text-sm text-ink-700 whitespace-pre-wrap max-w-[65ch] rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                {item.catatanBkk}
-              </p>
-            </div>
-          )}
-
-          {item.balasan && (
-            <div>
-              <p className="text-xs font-mono text-ink-600 mb-1">Balasan perusahaan</p>
-              <p className="text-sm text-ink-700 whitespace-pre-wrap max-w-[65ch] rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-                {item.balasan}
-              </p>
-            </div>
-          )}
-
-          {/* Error */}
-          {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              {error}
-            </div>
-          )}
-
-          {/* Form catatan (klarifikasi / tolak) */}
-          {noteMode && (
-            <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5">
-                {noteMode === "tolak" ? "Catatan penolakan" : "Pertanyaan klarifikasi"}{" "}
-                <span className="text-rose-500">*</span>
-              </label>
-              <textarea
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
-                rows={3}
-                placeholder={
-                  noteMode === "tolak"
-                    ? "Jelaskan alasan penolakan (min. 10 karakter)..."
-                    : "Tulis hal yang perlu diklarifikasi perusahaan (min. 10 karakter)..."
-                }
-                className="w-full rounded-xl border border-ink-150 px-4 py-3 text-sm text-ink bg-ink-100/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition resize-none"
-              />
-              <p className={`mt-1 text-xs ${catatan.trim().length >= MIN_CATATAN ? "text-emerald-600" : "text-ink-300"}`}>
-                {catatan.trim().length}/{MIN_CATATAN} karakter minimum
-              </p>
-            </div>
-          )}
-
-          {/* Info kalau sudah final */}
-          {final && !noteMode && (
-            <p className="text-sm text-ink-600 max-w-[65ch]">
-              Permintaan ini sudah diputuskan
-              {item.reviewedAt ? ` pada ${formatDate(item.reviewedAt)}` : ""}. Status tidak bisa diubah lagi.
-            </p>
-          )}
-        </div>
-
-        {/* Aksi */}
-        <div className="px-6 py-5 border-t border-ink-150 bg-white">
-          {noteMode ? (
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => { setNoteMode(null); setCatatan(""); setError(""); }}
-                className="flex-1 rounded-full border border-ink-150 py-3 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={loading || catatan.trim().length < MIN_CATATAN}
-                onClick={submitNote}
-                className={`flex-1 flex items-center justify-center gap-1.5 rounded-full py-3 text-sm font-bold text-white disabled:opacity-50 transition-colors ${
-                  noteMode === "tolak" ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-600 hover:bg-amber-700"
-                }`}
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {noteMode === "tolak" ? "Konfirmasi Tolak" : "Kirim Klarifikasi"}
-              </button>
-            </div>
-          ) : final ? (
+    <Modal
+      title={item.perusahaan.nama}
+      onClose={onClose}
+      footer={
+        noteMode ? (
+          <>
             <button
               type="button"
-              onClick={onClose}
-              className="w-full rounded-full border border-ink-150 py-3 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
+              onClick={() => { setNoteMode(null); setCatatan(""); setError(""); }}
+              className={BTN_SECONDARY}
             >
-              Tutup
+              Batal
             </button>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap gap-2.5">
-                {item.status === "terkirim" && (
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => run("tinjau")}
-                    className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 rounded-full border border-ink-150 py-3 text-sm font-semibold text-ink-700 hover:bg-ink-100 disabled:opacity-60 transition-colors"
-                  >
-                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
-                    Tandai Ditinjau
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setNoteMode("klarifikasi")}
-                  className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 py-3 text-sm font-bold text-amber-700 hover:bg-amber-100 disabled:opacity-60 transition-colors"
-                >
-                  <HelpCircle className="w-4 h-4" aria-hidden="true" />
-                  Minta Klarifikasi
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setNoteMode("tolak")}
-                  className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 transition-colors"
-                >
-                  <XCircle className="w-4 h-4" aria-hidden="true" />
-                  Tolak
-                </button>
-              </div>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => run("teruskan")}
-                className="w-full flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60 transition-colors"
-              >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                Teruskan ke Siswa
+            <button
+              type="button"
+              disabled={loading || catatan.trim().length < MIN_CATATAN}
+              onClick={submitNote}
+              className={noteMode === "tolak" ? BTN_DANGER : BTN_PRIMARY}
+            >
+              {loading ? "Memproses…" : noteMode === "tolak" ? "Konfirmasi Tolak" : "Kirim Klarifikasi"}
+            </button>
+          </>
+        ) : final ? (
+          <button type="button" onClick={onClose} className={BTN_SECONDARY}>Tutup</button>
+        ) : (
+          <>
+            <button type="button" onClick={onClose} className={`${BTN_SECONDARY} sm:mr-auto`}>Tutup</button>
+            <button type="button" disabled={loading} onClick={() => setNoteMode("tolak")} className={BTN_DANGER}>
+              Tolak
+            </button>
+            <button type="button" disabled={loading} onClick={() => setNoteMode("klarifikasi")} className={BTN_SECONDARY}>
+              Minta Klarifikasi
+            </button>
+            {item.status === "terkirim" && (
+              <button type="button" disabled={loading} onClick={() => run("tinjau")} className={BTN_SECONDARY}>
+                Tandai Ditinjau
               </button>
-            </div>
-          )}
+            )}
+            <button type="button" disabled={loading} onClick={() => run("teruskan")} className={BTN_PRIMARY}>
+              {loading ? "Memproses…" : "Teruskan ke Siswa"}
+            </button>
+          </>
+        )
+      }
+    >
+      <Status tone={statusInfo.tone}>{statusInfo.label}</Status>
+
+      <DataList
+        items={[
+          ["Karya yang diminta", item.karya.title],
+          ["Siswa", `${item.karya.siswaNama}, ${item.karya.jurusanNama} (${item.karya.year})`],
+          ["Nama kontak", item.perusahaan.kontak],
+          ["Email", item.perusahaan.email],
+          ["Bidang usaha", item.perusahaan.bidang],
+          ["Tujuan", TUJUAN_LABEL[item.tujuan] ?? item.tujuan],
+          ["Tanggal masuk", `${formatDate(item.createdAt)} (${daysAgo(item.createdAt).toLowerCase()})`],
+        ]}
+      />
+
+      <Quote label="Pesan dari perusahaan">{item.pesan}</Quote>
+      {item.catatanBkk && <Quote label="Catatan BKK">{item.catatanBkk}</Quote>}
+      {item.balasan && <Quote label="Balasan perusahaan">{item.balasan}</Quote>}
+
+      {item.status === "diteruskan" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-150 pt-5">
+          <div>
+            <p className="text-sm font-medium text-ink">Badge Diminati Industri</p>
+            <p className="text-sm text-ink-600">
+              {item.karya.diminatiIndustri
+                ? "Badge ini sedang tampil di galeri."
+                : "Tandai karya ini di galeri dan beri tahu siswanya."}
+            </p>
+          </div>
+          <button type="button" disabled={loading} onClick={ubahBadge} className={BTN_SECONDARY}>
+            {item.karya.diminatiIndustri ? "Cabut Badge" : "Beri Badge"}
+          </button>
         </div>
-      </div>
-    </div>
+      )}
+
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {noteMode && (
+        <div>
+          <label htmlFor="catatan-kontak" className={LABEL}>
+            {noteMode === "tolak" ? "Alasan penolakan (wajib)" : "Hal yang perlu diklarifikasi (wajib)"}
+          </label>
+          <textarea
+            id="catatan-kontak"
+            autoFocus
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            rows={3}
+            className={INPUT}
+          />
+          <p className="mt-1 text-xs text-ink-600">{catatan.trim().length} dari minimal {MIN_CATATAN} karakter</p>
+        </div>
+      )}
+
+      {final && !noteMode && (
+        <p className="text-sm text-ink-600">
+          Permintaan ini sudah diputuskan
+          {item.reviewedAt ? ` pada ${formatDate(item.reviewedAt)}` : ""}. Status tidak bisa diubah lagi.
+        </p>
+      )}
+    </Modal>
   );
 }
 
@@ -451,119 +325,85 @@ export default function BKKKontakPage() {
   };
 
   return (
-    <BKKLayout pageTitle="Antrian Kontak">
+    <BKKLayout>
+      <PageHeader
+        title="Antrian Kontak"
+        description="Perusahaan tidak menghubungi siswa secara langsung. Tinjau permintaannya, lalu teruskan, minta klarifikasi, atau tolak dengan catatan."
+      />
 
-      <div className="mb-6">
-        <h1 className="font-heading text-2xl font-extrabold text-ink tracking-tight">
-          Antrian Permintaan Kontak
-        </h1>
-        <p className="mt-1 text-base text-ink-700 max-w-[65ch]">
-          Permintaan minat dari perusahaan untuk menghubungi siswa. Perusahaan tidak pernah
-          menghubungi siswa langsung — tinjau dulu, lalu teruskan atau tolak.
-          {filter === "aktif" && items.length > 0 && ` ${items.length} permintaan menunggu tindakan.`}
-        </p>
-      </div>
+      {error && <Notice tone="error">{error}</Notice>}
 
-      {/* Filter Dropdown */}
-      <div className="mb-4">
-        <FilterDropdown
-          label="Filter"
+      <div className="space-y-5">
+        <Tabs
+          label="Filter permintaan"
           value={filter}
-          onChange={(val) => setFilter(val as "aktif" | "semua")}
+          onChange={setFilter}
           options={[
-            { value: "aktif", label: "Antrian Aktif" },
-            { value: "semua", label: "Semua Status" },
+            { value: "aktif", label: "Perlu tindakan" },
+            { value: "semua", label: "Semua" },
           ]}
-          align="left"
         />
+
+        {loading ? (
+          <Loading />
+        ) : items.length === 0 ? (
+          <div className={CARD}>
+            <EmptyState
+              title={filter === "aktif" ? "Tidak ada permintaan aktif" : "Belum ada permintaan kontak"}
+              description={
+                filter === "aktif"
+                  ? "Semua permintaan sudah diputuskan. Riwayatnya ada di tab Semua."
+                  : "Permintaan akan muncul di sini setelah perusahaan mengajukan minat pada sebuah karya."
+              }
+            />
+          </div>
+        ) : (
+          <div className={`${CARD} overflow-x-auto`}>
+            <table className={TABLE}>
+              <thead>
+                <tr>
+                  <th className={TH}>Perusahaan</th>
+                  <th className={`${TH} hidden sm:table-cell`}>Karya dan siswa</th>
+                  <th className={`${TH} hidden lg:table-cell`}>Tujuan</th>
+                  <th className={TH}>Status</th>
+                  <th className={`${TH} hidden md:table-cell`}>Masuk</th>
+                  <th className={TH} aria-label="Aksi"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-150">
+                {items.map((item) => {
+                  const s = STATUS_MAP[item.status];
+                  return (
+                    <tr key={item.id}>
+                      <td className={TD}>
+                        <p className="font-medium text-ink">{item.perusahaan.nama}</p>
+                        <p className="[overflow-wrap:anywhere] text-ink-600">{item.perusahaan.email}</p>
+                      </td>
+                      <td className={`${TD} hidden sm:table-cell`}>
+                        <p>{item.karya.title}</p>
+                        <p className="text-ink-600">{item.karya.siswaNama}</p>
+                      </td>
+                      <td className={`${TD} hidden lg:table-cell`}>{TUJUAN_LABEL[item.tujuan] ?? item.tujuan}</td>
+                      <td className={TD}>
+                        <Status tone={s.tone}>{s.label}</Status>
+                        {item.balasan && !isFinal(item.status) && (
+                          <p className="text-ink-600">Klarifikasi sudah dibalas</p>
+                        )}
+                      </td>
+                      <td className={`${TD} hidden whitespace-nowrap md:table-cell`}>{daysAgo(item.createdAt)}</td>
+                      <td className={`${TD} text-right`}>
+                        <button type="button" onClick={() => setSelectedId(item.id)} className={LINK}>
+                          {isFinal(item.status) ? "Lihat" : "Tinjau"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-
-      {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-8 h-8 text-ink-300 animate-spin" aria-hidden="true" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-ink-150 shadow-xs">
-          <EmptyState
-            title={
-              filter === "aktif"
-                ? "Tidak Ada Permintaan Aktif"
-                : "Belum Ada Permintaan Kontak"
-            }
-            description={
-              filter === "aktif"
-                ? "Semua permintaan sudah diputuskan. Lihat tab Semua Status untuk riwayatnya."
-                : "Permintaan akan muncul di sini setelah perusahaan mengajukan minat pada sebuah karya."
-            }
-          />
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-ink-150">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-ink-100 border-b border-ink-150">
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading">Perusahaan</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden sm:table-cell">Karya &amp; Siswa</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden lg:table-cell">Tujuan</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading">Status</th>
-                <th className="text-left px-5 py-3.5 font-semibold text-ink-700 font-heading hidden md:table-cell">Menunggu</th>
-                <th className="px-5 py-3.5" aria-label="Aksi"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink-150 bg-white">
-              {items.map((item) => {
-                const s = STATUS_MAP[item.status];
-                return (
-                  <tr key={item.id} className="hover:bg-ink-100/50 transition-colors">
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-ink">{item.perusahaan.nama}</p>
-                      <p className="text-xs text-ink-600 font-mono mt-0.5">{item.perusahaan.email}</p>
-                    </td>
-                    <td className="px-5 py-4 hidden sm:table-cell">
-                      <p className="text-ink-700">{item.karya.title}</p>
-                      <p className="text-xs text-ink-600 mt-0.5">{item.karya.siswaNama}</p>
-                    </td>
-                    <td className="px-5 py-4 text-ink-700 hidden lg:table-cell">
-                      {TUJUAN_LABEL[item.tujuan] ?? item.tujuan}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-semibold ${s.color}`}>
-                        {s.label}
-                      </span>
-                      {item.balasan && !isFinal(item.status) && (
-                        <p className="mt-1 text-xs font-semibold text-blue-700">Klarifikasi sudah dibalas</p>
-                      )}
-                    </td>
-                    <td className="px-5 py-4 hidden md:table-cell">
-                      <div className="flex items-center gap-1.5 text-xs text-amber-700">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                        {daysAgo(item.createdAt)}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(item.id)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-ink-150 text-sm font-semibold text-ink-700 hover:bg-ink-100 transition-colors"
-                      >
-                        <Eye className="w-4 h-4" aria-hidden="true" />
-                        {isFinal(item.status) ? "Lihat" : "Tinjau"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
 
       {selected && (
         <DetailModal
@@ -574,17 +414,6 @@ export default function BKKKontakPage() {
         />
       )}
 
-      {/* Catatan kecil: alur keputusan (design-rules: jangan janjikan yang belum ada) */}
-      <div className="mt-6 flex items-start gap-2 rounded-2xl border border-ink-150 bg-white px-4 py-3 max-w-[65ch]">
-        <Building2 className="w-4 h-4 text-ink-300 shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-sm text-ink-600">
-          Alur keputusan: <span className="font-semibold text-ink">ditinjau</span> → minta{" "}
-          <span className="font-semibold text-ink">klarifikasi</span>,{" "}
-          <span className="font-semibold text-ink">teruskan</span> ke siswa, atau{" "}
-          <span className="font-semibold text-ink">tolak</span> dengan catatan. Karya yang sudah
-          diteruskan bisa diberi badge Diminati Industri lewat filter Semua Status.
-        </p>
-      </div>
     </BKKLayout>
   );
 }

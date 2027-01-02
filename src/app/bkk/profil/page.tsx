@@ -6,7 +6,7 @@ import BKKProfileView from "@/components/profile/BKKProfileView"
 
 export default function BkkProfilPage() {
   return (
-    <BKKLayout pageTitle="Profil Koordinator BKK">
+    <BKKLayout>
       <BKKProfileView />
     </BKKLayout>
   )

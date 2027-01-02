@@ -13,7 +13,7 @@ import AccountSettings from "@/components/settings/AccountSettings"
 
 export default function BkkPengaturanPage() {
   return (
-    <BKKLayout pageTitle="Pengaturan">
+    <BKKLayout>
       <AccountSettings />
     </BKKLayout>
   )

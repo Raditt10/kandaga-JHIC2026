@@ -94,7 +94,6 @@ export default function AdminLayout({
         settingsItems={settingsItems}
         profileHref="/admin/profil"
         roleLabel="Administrator"
-        searchPlaceholder="Cari karya siswa, pengguna, atau audit log..."
       >
         {children}
       </DashboardShell>

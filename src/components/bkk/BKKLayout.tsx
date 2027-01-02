@@ -9,7 +9,7 @@
  * sidebar terang yang bisa dilipat + header putih + token Kandaga (`ink`
  * untuk warna netral, `primary` untuk aksen).
  *
- * API komponen dipertahankan (`children`, `pageTitle`) supaya keempat halaman
+ * API komponen dipertahankan (`children`) supaya keempat halaman
  * /bkk/* tidak perlu diubah. Menu: Dashboard, Verifikasi Akun, Antrian Kontak,
  * Lowongan Magang, Manajemen Mitra.
  *
@@ -20,7 +20,6 @@
 
 import React from "react"
 import {
-  Briefcase,
   Building2,
   ClipboardList,
   LayoutDashboard,
@@ -70,10 +69,8 @@ const NAV_ITEMS: ShellNavItem[] = [
 
 export default function BKKLayout({
   children,
-  pageTitle,
 }: {
   children: React.ReactNode
-  pageTitle?: string
 }) {
   return (
     <DashboardShell
@@ -89,10 +86,6 @@ export default function BKKLayout({
         },
       ]}
       roleLabel="Koordinator BKK"
-      roleIcon={Briefcase}
-      searchPlaceholder="Cari perusahaan, permintaan kontak, atau siswa..."
-      pageTitle={pageTitle}
-      breadcrumbHref="/bkk"
       signOutCallbackUrl="/"
     >
       {children}

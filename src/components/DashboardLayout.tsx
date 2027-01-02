@@ -8,10 +8,8 @@
  * `DashboardShell` (gaya dashboard admin: sidebar terang + header putih),
  * sehingga kelima dashboard punya bahasa desain yang sama.
  *
- * API komponen ini SENGAJA dipertahankan (roleTitle, roleSlug, badgeColor,
- * icon, tabs, activeTab, onTabChange) supaya halaman Siswa dan Guru tidak
- * perlu diubah. Keduanya berpindah tab lewat state, bukan lewat route, jadi
- * menu di sidebar dirender sebagai tombol (`onSelect`), bukan tautan.
+ * Siswa dan Guru berpindah tab lewat state, bukan lewat route, jadi menu di
+ * sidebar dirender sebagai tombol (`onSelect`), bukan tautan.
  */
 
 import React from "react"
@@ -21,8 +19,6 @@ import {
   LayoutDashboard,
   FolderGit2,
   Briefcase,
-  Clock,
-  Users,
   CheckCircle2,
 } from "lucide-react"
 import DashboardShell, {
@@ -39,7 +35,7 @@ export interface DashboardTab {
 const DEFAULT_STUDENT_TABS: DashboardTab[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "karya-saya", label: "Karya Saya", icon: FolderGit2 },
-  { id: "magang", label: "Peluang Magang & BKK", icon: Briefcase },
+  { id: "magang", label: "Magang dan BKK", icon: Briefcase },
 ]
 
 const DEFAULT_TEACHER_TABS: DashboardTab[] = [
@@ -51,35 +47,18 @@ const DEFAULT_TEACHER_TABS: DashboardTab[] = [
 interface DashboardLayoutProps {
   roleTitle: string
   roleSlug: "student" | "admin" | "company" | "teacher" | "bkk"
-  /** Gradien aksen chip ikon peran. Opsional — default aksen Kandaga. */
-  badgeColor?: string
-  icon: React.ElementType
   tabs?: DashboardTab[]
   activeTab?: string
   onTabChange?: (tabId: string) => void
-  /**
-   * Judul halaman untuk breadcrumb. Dipakai halaman yang berdiri sendiri
-   * (mis. /student/create-project) — bukan halaman bertab.
-   */
-  pageTitle?: string
-  /** Label untuk tautan pertama pada breadcrumb (mis. "Karya Saya" atau "Dashboard"). */
-  breadcrumbLabel?: string
-  /** URL tujuan tautan pertama pada breadcrumb. */
-  breadcrumbHref?: string
   children: React.ReactNode
 }
 
 export default function DashboardLayout({
   roleTitle,
   roleSlug,
-  badgeColor,
-  icon,
   tabs = [],
   activeTab,
   onTabChange,
-  pageTitle,
-  breadcrumbLabel,
-  breadcrumbHref,
   children,
 }: DashboardLayoutProps) {
   const router = useRouter()
@@ -139,29 +118,6 @@ export default function DashboardLayout({
         ]
       : []
 
-  const searchPlaceholder =
-    roleSlug === "teacher"
-      ? "Cari karya, siswa, atau riwayat kurasi..."
-      : "Cari karya, peluang magang, atau data profil..."
-
-  const resolvedBreadcrumbLabel =
-    breadcrumbLabel ||
-    (activeTab === "karya-saya"
-      ? "Karya Saya"
-      : activeTab === "antrean"
-      ? "Kurasi Karya"
-      : activeTab === "karya-terverifikasi"
-      ? "Karya Terverifikasi"
-      : "Dashboard")
-
-  const resolvedBreadcrumbHref =
-    breadcrumbHref ||
-    (activeTab === "karya-saya"
-      ? `/${roleSlug}?tab=karya-saya`
-      : activeTab === "antrean"
-      ? `/${roleSlug}?tab=antrean`
-      : `/${roleSlug}`)
-
   return (
     <DashboardShell
       brandHref={`/${roleSlug}`}
@@ -170,13 +126,6 @@ export default function DashboardLayout({
       onProfileSelect={onProfileSelect}
       profileHref={`/${roleSlug}`}
       roleLabel={roleTitle}
-      roleIcon={icon}
-      roleAccent={badgeColor}
-      navSectionLabel="Menu Navigasi"
-      searchPlaceholder={searchPlaceholder}
-      pageTitle={pageTitle}
-      breadcrumbLabel={resolvedBreadcrumbLabel}
-      breadcrumbHref={resolvedBreadcrumbHref}
     >
       {children}
     </DashboardShell>
