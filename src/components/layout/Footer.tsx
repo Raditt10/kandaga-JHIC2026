@@ -184,7 +184,7 @@ export default function Footer() {
               <div className="flex items-start gap-2.5">
                 <IconMail className="mt-0.5 h-4 w-4 shrink-0 text-white/50" />
                 <a
-                  href="mailto:kandaga@smkn13bandung.sch.id"
+                  href="mailto:ict.smkn13bandung@gmail.com"
                   className="break-all hover:text-white transition-colors"
                 >
                   ict.smkn13bandung@gmail.com

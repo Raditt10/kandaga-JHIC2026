@@ -33,7 +33,7 @@ export const bkkSteps: BkkStep[] = [
   {
     no: "03",
     title: "Akses katalog karya siswa",
-    desc: "Akun terverifikasi dapat menelusuri dan memfilter katalog portofolio berdasarkan jurusan, skill, atau badge prestasi.",
+    desc: "Akun terverifikasi dapat menelusuri katalog karya dengan kata kunci dan menyaringnya berdasarkan jurusan.",
   },
   {
     no: "04",

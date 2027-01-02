@@ -16,7 +16,6 @@ import type {
   Jurusan,
   Project,
   GalleryFilter,
-  Stat,
   Feature,
   Partner,
   FAQ,
@@ -176,17 +175,6 @@ export function getProjectsByJurusan(jurusan: string): Project[] {
 }
 
 // ─────────────────────────────────────────────
-// STATISTIK
-// ─────────────────────────────────────────────
-
-export const STATS: Stat[] = [
-  { value: 3,   suffix: "",  label: "Jurusan Aktif" },
-  { value: 200, suffix: "+", label: "Karya Terdokumentasi" },
-  { value: 50,  suffix: "+", label: "Siswa Berkontribusi" },
-  { value: 15,  suffix: "+", label: "Guru Pembimbing" },
-];
-
-// ─────────────────────────────────────────────
 // WHY SECTION — FITUR / KEUNGGULAN
 // ─────────────────────────────────────────────
 // Catatan: field iconKey (bukan komponen Icon langsung) supaya data
@@ -259,7 +247,7 @@ export const FAQS: FAQ[] = [
   {
     id: "upload-karya",
     q: "Sebagai siswa, bagaimana cara mengunggah karya ke Kandaga?",
-    a: "Karya tidak dapat diunggah langsung oleh siswa — setiap karya harus diajukan melalui guru pembimbing jurusan untuk dikurasi terlebih dahulu. Hubungi guru pembimbing di jurusan masing-masing (RPL, TKJ, atau Analis Kimia) untuk memulai proses pengajuan.",
+    a: "Masuk dengan akun siswa, buka menu Karya Saya, lalu unggah karya dan pilih guru pembimbing. Karya tampil di galeri setelah disetujui guru. Jika diminta revisi, perbaiki sesuai catatannya lalu ajukan lagi.",
   },
   {
     id: "bkk",
@@ -282,9 +270,9 @@ export const BENEFITS: Benefit[] = [
   {
     code: "02",
     title: "Filter sesuai kebutuhan",
-    desc: "Cari berdasarkan jurusan, skill, dan jenis karya secara spesifik.",
+    desc: "Cari karya dengan kata kunci dan saring berdasarkan jurusan.",
     tooltip:
-      "Filter tersedia: jurusan, tahun, kategori proyek, dan teknologi yang dipakai.",
+      "Jurusan yang tersedia: RPL, TKJ, dan Analis Kimia.",
   },
   {
     code: "03",
