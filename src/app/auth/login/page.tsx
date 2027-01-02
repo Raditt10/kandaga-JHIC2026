@@ -1,5 +1,6 @@
 "use client"
 
+import IkonKembali from "@/components/ui/IkonKembali"
 import React, { useState, Suspense } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -7,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { EMAIL_BELUM_VERIFIKASI, getDashboardUrl } from "@/lib/auth"
 import { kirimAuth } from "@/components/auth/AuthCard"
-import { Eye, EyeOff, AlertCircle, ArrowLeft } from "lucide-react"
+import { Eye, EyeOff, AlertCircle } from "lucide-react"
 
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -181,7 +182,7 @@ function LoginFormContent() {
               aria-label="Kembali"
               className="w-8 h-8 rounded-md bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition shadow-2xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
             </Link>
           </div>
 

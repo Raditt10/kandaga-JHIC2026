@@ -1,3 +1,4 @@
+import IkonKembali from "@/components/ui/IkonKembali"
 import React from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -8,7 +9,6 @@ import Footer from "@/components/layout/Footer"
 import ProjectCard from "@/components/gallery/ProjectCard"
 import BadgeKarya, { type Badge } from "@/components/gallery/BadgeKarya"
 import {
-  ArrowLeft,
   CheckCircle2,
   Sparkles,
   User,
@@ -220,7 +220,7 @@ export default async function ProjectDetailPage({ params }: Props) {
               href="/gallery"
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
               Kembali ke Galeri
             </Link>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import IkonKembali from "@/components/ui/IkonKembali";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { BIDANG_USAHA } from "@/lib/bidang-usaha";
@@ -15,7 +16,6 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Loader2,
@@ -280,7 +280,7 @@ export default function DaftarMitraPage() {
               aria-label="Kembali ke Beranda"
               className="w-8 h-8 rounded-md bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition shadow-2xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
             </Link>
 
             {/* Step Pills & Waiting Page Navigation */}

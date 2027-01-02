@@ -8,7 +8,7 @@
 import React from "react"
 import Image from "next/image"
 import {
-  BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Notice, PageHeader,
+  BTN_PRIMARY, BTN_SECONDARY, CARD, DataList, INPUT, LABEL, LINK, Loading, Notice, PageHeader,
 } from "@/components/dashboard/kit"
 import { ACCEPT_GAMBAR } from "@/lib/upload-types"
 import { getInitials } from "@/lib/avatar"
@@ -55,6 +55,9 @@ export default function ProfileForm({
   onPhotoSelect: (e: React.ChangeEvent<HTMLInputElement>) => void
   onPhotoDelete: () => void
 }) {
+  // Email selalu ada setelah profil termuat; sebelum itu formulir kosong bisa menimpa data asli.
+  if (!email) return message ? <Notice tone="error">{message.text}</Notice> : <Loading />
+
   return (
     <form onSubmit={onSubmit} className="space-y-8">
       <PageHeader

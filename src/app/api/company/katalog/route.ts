@@ -37,6 +37,7 @@ export async function GET(req: Request) {
     const keyword       = searchParams.get("q")?.trim()
     const page          = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10))
     const pageSize      = 12
+    const tersimpan     = searchParams.get("tersimpan") === "1"  // hanya karya yang di-bookmark
 
     // ── Ambil bookmark milik company ini untuk flag isBookmarked ───
     const myBookmarks = await prisma.bookmarks.findMany({
@@ -51,6 +52,7 @@ export async function GET(req: Request) {
     const where = {
       status:    "approved",
       deletedAt: null,
+      ...(tersimpan ? { bookmarks: { some: { companyId: session.user.id } } } : {}),
       ...(keyword ? {
         OR: [
           { title:       { contains: keyword, mode: "insensitive" as const } },

@@ -1,7 +1,8 @@
 "use client";
 
+import IkonKembali from "@/components/ui/IkonKembali";
 import Link from "next/link";
-import { ArrowLeft, Home } from "lucide-react";
+import { Home } from "lucide-react";
 
 export default function NotFound() {
   return (
@@ -27,7 +28,7 @@ export default function NotFound() {
             onClick={() => window.history.back()}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-200 bg-white text-zinc-700 font-semibold text-sm hover:bg-zinc-50 hover:border-zinc-300 transition-all shadow-xs"
           >
-            <ArrowLeft className="w-4 h-4 text-zinc-500" />
+            <IkonKembali className="w-4 h-4 text-zinc-500" />
             Kembali
           </button>
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useSession } from "next-auth/react"
 import ProfileForm from "@/components/profile/ProfileForm"
+import { simpanFotoProfil, simpanProfil } from "@/lib/simpan-profil"
 import { IMAGE_EXT } from "@/lib/upload-types"
 import { emitAvatarUpdate, onAvatarUpdate } from "@/lib/socket"
 import {
@@ -18,34 +19,24 @@ interface ProfileState {
   lastName: string
   email: string
   phone: string
-  gender: "male" | "female"
-  id: string
-  nisn: string
+  nis: string
   majorName: string
   majorFullName: string
   class: string
-  school: string
-  country: string
-  address: string
   bio: string
   photoUrl: string
 }
 
-const DEFAULT_PROFILE: ProfileState = {
-  firstName: "Rafaditya",
-  lastName: "Syahputra",
-  email: "iniakuraditt@gmail.com",
-  phone: "0812-3456-7890",
-  gender: "male",
-  id: "13533478",
-  nisn: "0067829140",
-  majorName: "RPL",
-  majorFullName: "Rekayasa Perangkat Lunak",
-  class: "XII RPL 1",
-  school: "SMK Negeri 13 Bandung",
-  country: "Indonesia",
-  address: "Jl. Soekarno-Hatta No. 584, Sekejati, Kec. Buahbatu, Kota Bandung, Jawa Barat 40286",
-  bio: "Siswa tingkat akhir jurusan RPL SMKN 13 Bandung dengan spesialisasi Next.js, TypeScript, dan arsitektur database relasional PostgreSQL.",
+const KOSONG: ProfileState = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  nis: "",
+  majorName: "",
+  majorFullName: "",
+  class: "",
+  bio: "",
   photoUrl: "",
 }
 
@@ -53,8 +44,8 @@ export default function StudentProfileView() {
   const { data: session } = useSession()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [form, setForm] = useState<ProfileState>(DEFAULT_PROFILE)
-  const [initialForm, setInitialForm] = useState<ProfileState>(DEFAULT_PROFILE)
+  const [form, setForm] = useState<ProfileState>(KOSONG)
+  const [initialForm, setInitialForm] = useState<ProfileState>(KOSONG)
   const [isEditing, setIsEditing] = useState(false)
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -85,33 +76,28 @@ export default function StudentProfileView() {
       // 2. Fetch from backend API
       try {
         const res = await fetch("/api/student/profil")
-        if (res.ok) {
-          const data = await res.json()
-          if (data.profile && mounted) {
-            const merged: ProfileState = {
-              firstName: data.profile.firstName || (session?.user?.name ? session.user.name.split(" ")[0] : DEFAULT_PROFILE.firstName),
-              lastName: data.profile.lastName || (session?.user?.name ? session.user.name.split(" ").slice(1).join(" ") : DEFAULT_PROFILE.lastName),
-              email: data.profile.email || session?.user?.email || DEFAULT_PROFILE.email,
-              phone: data.profile.phone || DEFAULT_PROFILE.phone,
-              gender: (data.profile.gender as "male" | "female") || DEFAULT_PROFILE.gender,
-              id: data.profile.nis || DEFAULT_PROFILE.id,
-              nisn: data.profile.nisn || DEFAULT_PROFILE.nisn,
-              majorName: data.profile.majorName || DEFAULT_PROFILE.majorName,
-              majorFullName: data.profile.majorFullName || DEFAULT_PROFILE.majorFullName,
-              class: data.profile.class || DEFAULT_PROFILE.class,
-              school: data.profile.school || DEFAULT_PROFILE.school,
-              country: "Indonesia",
-              address: data.profile.address || DEFAULT_PROFILE.address,
-              bio: data.profile.bio || DEFAULT_PROFILE.bio,
-              photoUrl: data.profile.photoUrl || DEFAULT_PROFILE.photoUrl,
-            }
-            setForm(merged)
-            setInitialForm(merged)
-            writeUserCache(PROFILE_CACHE_BASE, userId, merged)
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const data = await res.json()
+        if (data.profile && mounted) {
+          const merged: ProfileState = {
+            firstName: data.profile.firstName ?? "",
+            lastName: data.profile.lastName ?? "",
+            email: data.profile.email ?? "",
+            phone: data.profile.phone ?? "",
+            nis: data.profile.nis ?? "",
+            majorName: data.profile.majorName ?? "",
+            majorFullName: data.profile.majorFullName ?? "",
+            class: data.profile.class ?? "",
+            bio: data.profile.bio ?? "",
+            photoUrl: data.profile.photoUrl || KOSONG.photoUrl,
           }
+          setForm(merged)
+          setInitialForm(merged)
+          writeUserCache(PROFILE_CACHE_BASE, userId, merged)
         }
       } catch (err) {
         console.warn("Could not fetch remote student profile:", err)
+        if (mounted) setSaveMessage({ type: "error", text: "Gagal memuat profil. Muat ulang halaman ini." })
       }
     }
 
@@ -119,7 +105,7 @@ export default function StudentProfileView() {
     return () => {
       mounted = false
     }
-  }, [session])
+  }, [session?.user?.id])
 
   // Berlangganan event Socket.IO pembaruan avatar
   useEffect(() => {
@@ -131,6 +117,18 @@ export default function StudentProfileView() {
     })
     return unsubscribe
   }, [session?.user?.id])
+
+  /** Menerapkan foto yang sudah tersimpan di server ke tampilan, cache, dan navbar. */
+  const terapkanFoto = (photoUrl: string) => {
+    const userId = session?.user?.id
+    setForm((prev) => ({ ...prev, photoUrl }))
+    setInitialForm((prev) => ({ ...prev, photoUrl }))
+    emitAvatarUpdate({ userId, photoUrl })
+    writeUserCache(PROFILE_CACHE_BASE, userId, { ...initialForm, photoUrl })
+    writeUserCache(AVATAR_CACHE_BASE, userId, photoUrl)
+  }
+
+  const pesanError = (err: unknown) => (err instanceof Error ? err.message : "Gagal menyimpan perubahan profil.")
 
   // Handle photo upload via file dialog
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,62 +151,10 @@ export default function StudentProfileView() {
     setSaveMessage(null)
 
     try {
-      const formData = new FormData()
-      formData.append("file", file)
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-        const newPhotoUrl = data.url || URL.createObjectURL(file)
-        setForm((prev) => ({ ...prev, photoUrl: newPhotoUrl }))
-        setInitialForm((prev) => ({ ...prev, photoUrl: newPhotoUrl }))
-
-        // 1. Simpan langsung ke database profil siswa
-        try {
-          await fetch("/api/student/profil", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ photoUrl: newPhotoUrl }),
-          })
-        } catch (patchErr) {
-          console.warn("Gagal simpan foto ke server:", patchErr)
-        }
-
-        // 2. Broadcast secara realtime ke Socket.IO & seluruh UI
-        emitAvatarUpdate({
-          userId: session?.user?.id,
-          photoUrl: newPhotoUrl,
-        })
-
-        // 3. Simpan ke cache milik akun ini (lihat lib/user-cache.ts).
-        const cacheUserId = session?.user?.id
-        const currentCached =
-          readUserCache<Record<string, unknown>>(PROFILE_CACHE_BASE, cacheUserId) ?? {}
-        writeUserCache(PROFILE_CACHE_BASE, cacheUserId, {
-          ...currentCached,
-          ...form,
-          photoUrl: newPhotoUrl,
-        })
-        writeUserCache(AVATAR_CACHE_BASE, cacheUserId, newPhotoUrl)
-
-        setSaveMessage({ type: "success", text: "Foto profil berhasil diperbarui." })
-      } else {
-        // Fallback local blob preview if upload endpoint is unavailable
-        const previewUrl = URL.createObjectURL(file)
-        setForm((prev) => ({ ...prev, photoUrl: previewUrl }))
-        emitAvatarUpdate({ userId: session?.user?.id, photoUrl: previewUrl })
-        setSaveMessage({ type: "success", text: "Pratinjau foto profil diterapkan." })
-      }
-    } catch {
-      // Local fallback
-      const previewUrl = URL.createObjectURL(file)
-      setForm((prev) => ({ ...prev, photoUrl: previewUrl }))
-      emitAvatarUpdate({ userId: session?.user?.id, photoUrl: previewUrl })
-      setSaveMessage({ type: "success", text: "Pratinjau foto profil diterapkan." })
+      terapkanFoto(await simpanFotoProfil("/api/student/profil", file))
+      setSaveMessage({ type: "success", text: "Foto profil berhasil diperbarui." })
+    } catch (err) {
+      setSaveMessage({ type: "error", text: pesanError(err) })
     } finally {
       setIsUploadingPhoto(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -217,39 +163,15 @@ export default function StudentProfileView() {
 
   // Handle delete / reset avatar
   const handleDeletePhoto = async () => {
-    if (confirm("Apakah Anda yakin ingin menghapus foto profil dan kembali ke foto bawaan?")) {
-      const defaultPhoto = "/images/siswa.webp"
-      setForm((prev) => ({ ...prev, photoUrl: defaultPhoto }))
-      setInitialForm((prev) => ({ ...prev, photoUrl: defaultPhoto }))
-
-      // Simpan perubahan ke backend
-      try {
-        await fetch("/api/student/profil", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photoUrl: defaultPhoto }),
-        })
-      } catch (err) {
-        console.warn("Gagal reset foto ke server:", err)
-      }
-
-      // Broadcast real-time
-      emitAvatarUpdate({
-        userId: session?.user?.id,
-        photoUrl: defaultPhoto,
-      })
-
-      const cacheUserId = session?.user?.id
-      const currentCached =
-        readUserCache<Record<string, unknown>>(PROFILE_CACHE_BASE, cacheUserId) ?? {}
-      writeUserCache(PROFILE_CACHE_BASE, cacheUserId, {
-        ...currentCached,
-        ...form,
-        photoUrl: defaultPhoto,
-      })
-      writeUserCache(AVATAR_CACHE_BASE, cacheUserId, defaultPhoto)
-
+    if (!confirm("Apakah Anda yakin ingin menghapus foto profil dan kembali ke foto bawaan?")) return
+    const defaultPhoto = "/images/siswa.webp"
+    setSaveMessage(null)
+    try {
+      await simpanProfil("/api/student/profil", { photoUrl: defaultPhoto })
+      terapkanFoto(defaultPhoto)
       setSaveMessage({ type: "success", text: "Foto profil dikembalikan ke foto bawaan." })
+    } catch (err) {
+      setSaveMessage({ type: "error", text: pesanError(err) })
     }
   }
 
@@ -262,34 +184,23 @@ export default function StudentProfileView() {
     try {
       const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim()
 
-      const res = await fetch("/api/student/profil", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          firstName: form.firstName,
-          lastName: form.lastName,
-          fullName,
-          phone: form.phone,
-          class: form.class,
-          bio: form.bio,
-          photoUrl: form.photoUrl,
-        }),
+      await simpanProfil("/api/student/profil", {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        fullName,
+        phone: form.phone,
+        class: form.class,
+        bio: form.bio,
+        photoUrl: form.photoUrl,
       })
 
-      // Also save to localStorage
-      writeUserCache(PROFILE_CACHE_BASE, session?.user?.id, form)
-      setInitialForm(form)
-
-      if (res.ok) {
-        setSaveMessage({ type: "success", text: "Perubahan profil berhasil disimpan." })
-      } else {
-        setSaveMessage({ type: "success", text: "Perubahan profil disimpan di peramban Anda." })
-      }
-      setIsEditing(false)
-    } catch {
       writeUserCache(PROFILE_CACHE_BASE, session?.user?.id, form)
       setInitialForm(form)
       setSaveMessage({ type: "success", text: "Perubahan profil berhasil disimpan." })
+      setIsEditing(false)
+    } catch (err) {
+      // Tetap di mode edit supaya isian pengguna tidak hilang.
+      setSaveMessage({ type: "error", text: pesanError(err) })
     } finally {
       setIsSaving(false)
     }
@@ -303,12 +214,12 @@ export default function StudentProfileView() {
       photoUrl={form.photoUrl}
       fields={[
         { label: "Nama depan", value: form.firstName, onChange: (v) => setForm({ ...form, firstName: v }), required: true },
-        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }), required: true },
+        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }) },
         { label: "Email", value: form.email },
         { label: "Nomor telepon", value: form.phone, onChange: (v) => setForm({ ...form, phone: v }), required: true },
         { label: "Jurusan", value: form.majorFullName || form.majorName },
         { label: "Kelas", value: form.class, onChange: (v) => setForm({ ...form, class: v }), required: true },
-        { label: "NIS", value: form.id },
+        { label: "NIS", value: form.nis },
         { label: "Bio", value: form.bio, onChange: (v) => setForm({ ...form, bio: v }), multiline: true },
       ]}
       editing={isEditing}

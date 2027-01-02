@@ -14,33 +14,33 @@ import CompanyLayout from "@/components/company/CompanyLayout";
 import AjukanMinatModal, { type MinatProject } from "@/components/company/AjukanMinatModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import KartuKarya, { type KaryaPerusahaan } from "@/components/company/KartuKarya";
-import { BTN_SECONDARY, CARD, Loading, Notice, PageHeader } from "@/components/dashboard/kit";
+import { BTN_SECONDARY, CARD, Loading, Notice, PageHeader, Pagination } from "@/components/dashboard/kit";
 
 export default function TersimpanPage() {
   const [items, setItems]     = useState<KaryaPerusahaan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
+  const [page, setPage]       = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [modalItem, setModalItem] = useState<MinatProject | null>(null);
 
   const fetchTersimpan = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      // Pakai endpoint katalog dengan filter bookmark=true
-      // Fase ini: ambil semua karya dari katalog lalu filter isBookmarked
-      // (API yang lebih spesifik bisa dipisah di iterasi berikutnya)
-      const res  = await fetch("/api/company/katalog?page=1");
+      const res  = await fetch(`/api/company/katalog?tersimpan=1&page=${page}`);
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Gagal memuat data."); return; }
-      setItems(
-        (data.items as KaryaPerusahaan[]).filter((i) => i.isBookmarked)
-      );
+      // Halaman terakhir bisa habis setelah karyanya dihapus dari simpanan.
+      if (data.items.length === 0 && page > 1) { setPage(page - 1); return; }
+      setItems(data.items);
+      setTotalPages(data.pagination.totalPages);
     } catch {
       setError("Kesalahan koneksi. Coba lagi.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => { fetchTersimpan(); }, [fetchTersimpan]);
 
@@ -52,7 +52,7 @@ export default function TersimpanPage() {
         body:    JSON.stringify({ projectId }),
       });
       if (!res.ok) return;
-      setItems((prev) => prev.filter((i) => i.id !== projectId));
+      fetchTersimpan();
     } catch { /* silent */ }
   };
 
@@ -87,6 +87,8 @@ export default function TersimpanPage() {
           ))}
         </div>
       )}
+
+      {!loading && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
 
       {modalItem && <AjukanMinatModal project={modalItem} onClose={() => setModalItem(null)} />}
     </CompanyLayout>

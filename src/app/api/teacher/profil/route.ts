@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
-import { getCache, setCache } from "@/lib/redis";
+import { KOLOM_STAF, bacaProfilStaf, simpanProfilStaf } from "@/lib/profil-staf";
 
 export async function GET() {
   try {
@@ -16,6 +16,7 @@ export async function GET() {
         email: true,
         status: true,
         createdAt: true,
+        ...KOLOM_STAF,
         teacherProfile: {
           select: {
             nip: true,
@@ -35,16 +36,11 @@ export async function GET() {
       return NextResponse.json({ error: "Data pengajar tidak ditemukan." }, { status: 404 });
     }
 
-    const cachedProfile = await getCache<Record<string, unknown>>(`cache:user:profile:${user.id}`);
-    const cachedAvatar = await getCache<string>(`cache:user:avatar:${user.id}`);
+    const staf = await bacaProfilStaf(user);
 
     const nameParts = (user.name || "").trim().split(" ");
     const firstName = nameParts[0] || "";
     const lastName = nameParts.slice(1).join(" ") || "";
-
-    const rawPhoto = cachedAvatar || (cachedProfile?.photoUrl as string);
-    const { isCustomAvatar } = await import("@/lib/avatar");
-    const photoUrl = isCustomAvatar(rawPhoto) ? rawPhoto : null;
 
     return NextResponse.json({
       success: true,
@@ -54,20 +50,15 @@ export async function GET() {
         lastName,
         fullName: user.name,
         email: user.email,
-        phone: (cachedProfile?.phone as string) || "0812-3456-7890",
-        gender: (cachedProfile?.gender as string) || "male",
-        nip: user.teacherProfile?.nip || (cachedProfile?.nip as string) || "198205122008011005",
-        majorName: user.teacherProfile?.major?.name || "RPL",
-        majorFullName: user.teacherProfile?.major?.fullName || "Rekayasa Perangkat Lunak",
+        phone: staf.phone,
+        nip: user.teacherProfile?.nip || "",
+        majorName: user.teacherProfile?.major?.name || "",
+        majorFullName: user.teacherProfile?.major?.fullName || "",
         school: "SMK Negeri 13 Bandung",
         country: "Indonesia",
-        address:
-          (cachedProfile?.address as string) ||
-          "Jl. Soekarno-Hatta No. 584, Sekejati, Buahbatu, Kota Bandung, Jawa Barat 40286",
-        bio:
-          (cachedProfile?.bio as string) ||
-          "Guru pembimbing tugas akhir dan kurator portofolio riset laboratorium SMKN 13 Bandung dengan fokus rekayasa perangkat lunak dan arsitektur web modern.",
-        photoUrl,
+        address: staf.address,
+        bio: staf.bio,
+        photoUrl: staf.photoUrl,
       },
     });
   } catch (err) {
@@ -82,51 +73,19 @@ export async function PATCH(req: NextRequest) {
     if (auth.error) return auth.error;
 
     const body = await req.json().catch(() => ({}));
-    const { firstName, lastName, fullName, bio, photoUrl, phone, address, nip } = body;
+    const { nip } = body;
 
-    const combinedName = (fullName || `${firstName || ""} ${lastName || ""}`).trim();
-
-    if (combinedName && combinedName.length >= 3) {
-      await prisma.users.update({
-        where: { id: auth.userId },
-        data: { name: combinedName },
-      });
-    }
-
-    if (nip) {
+    // Diproses lebih dulu supaya NIP bentrok tidak meninggalkan simpanan setengah jadi.
+    if (typeof nip === "string") {
       try {
-        await prisma.teacher.updateMany({
-          where: { userId: auth.userId },
-          data: { nip: String(nip) },
-        });
+        await prisma.teacher.updateMany({ where: { userId: auth.userId }, data: { nip: nip.trim() || null } });
       } catch (err) {
-        console.warn("Could not update teacher nip in db:", err);
+        if ((err as { code?: string }).code !== "P2002") throw err;
+        return NextResponse.json({ error: "NIP sudah dipakai akun guru lain." }, { status: 409 });
       }
     }
 
-    // Cache profile attributes
-    const current = (await getCache<Record<string, unknown>>(`cache:user:profile:${auth.userId}`)) || {};
-    const updated = {
-      ...current,
-      ...(bio !== undefined ? { bio } : {}),
-      ...(photoUrl !== undefined ? { photoUrl } : {}),
-      ...(phone !== undefined ? { phone } : {}),
-      ...(address !== undefined ? { address } : {}),
-      ...(nip !== undefined ? { nip } : {}),
-    };
-    await setCache(`cache:user:profile:${auth.userId}`, updated, 86400 * 365);
-
-    if (photoUrl) {
-      await setCache(`cache:user:avatar:${auth.userId}`, photoUrl, 86400 * 365);
-      const io = (globalThis as unknown as { io?: { emit: (event: string, data: unknown) => void } }).io;
-      if (io) {
-        io.emit("avatar_updated", {
-          userId: auth.userId,
-          photoUrl,
-          timestamp: Date.now(),
-        });
-      }
-    }
+    const photoUrl = await simpanProfilStaf(auth.userId, body);
 
     return NextResponse.json({
       success: true,

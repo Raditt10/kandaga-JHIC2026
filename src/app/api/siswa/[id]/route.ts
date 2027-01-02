@@ -55,7 +55,7 @@ export async function GET(
         class: true,
         generation: true,
         bio: true,
-        currentCareer: true,
+        // currentCareer SENGAJA dihilangkan: formulir profil menyimpan nomor telepon siswa di kolom itu
         photoUrl: true,
         user: {
           select: {
@@ -136,7 +136,6 @@ export async function GET(
       class: studentRow.class,
       generation: studentRow.generation,
       bio: studentRow.bio ?? null,
-      currentCareer: studentRow.currentCareer ?? null,
       photoUrl: studentRow.photoUrl ?? null,
       majorName: studentRow.major.name,
       majorFullName: studentRow.major.fullName,
