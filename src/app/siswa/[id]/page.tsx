@@ -1,3 +1,4 @@
+import IkonKembali from "@/components/ui/IkonKembali"
 import React from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -7,7 +8,6 @@ import Footer from "@/components/layout/Footer"
 import ProjectCard from "@/components/gallery/ProjectCard"
 import type { Badge } from "@/components/gallery/BadgeKarya"
 import {
-  ArrowLeft,
   ShieldAlert,
   ShieldCheck,
   CheckCircle2,
@@ -114,7 +114,7 @@ export default async function StudentProfilePage({ params }: Props) {
               href="/gallery"
               className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-[#8B1A2F] text-white rounded-full text-xs sm:text-sm font-bold hover:bg-[#6B1424] transition shadow-xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
               Kembali ke Galeri Karya
             </Link>
           </div>
@@ -148,7 +148,7 @@ export default async function StudentProfilePage({ params }: Props) {
               href="/gallery"
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink-700 hover:text-[#8B1A2F] transition-colors"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
               Kembali ke Galeri
             </Link>
           </div>

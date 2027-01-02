@@ -1,5 +1,6 @@
 "use client"
 
+import IkonKembali from "@/components/ui/IkonKembali"
 import React, { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -8,7 +9,6 @@ import { signIn } from "next-auth/react"
 import { getDashboardUrl } from "@/lib/auth"
 import {
   ArrowRight,
-  ArrowLeft,
   Eye,
   EyeOff,
   AlertCircle,
@@ -154,7 +154,7 @@ export default function RegisterPage() {
               aria-label="Kembali"
               className="w-8 h-8 rounded-md bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition shadow-2xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
             </Link>
           </div>
 

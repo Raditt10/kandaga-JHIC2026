@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useSession } from "next-auth/react"
 import ProfileForm from "@/components/profile/ProfileForm"
+import { simpanFotoProfil, simpanProfil } from "@/lib/simpan-profil"
 import { IMAGE_EXT } from "@/lib/upload-types"
 import { emitAvatarUpdate, onAvatarUpdate } from "@/lib/socket"
 import {
@@ -115,6 +116,18 @@ export default function BKKProfileView() {
     return unsubscribe
   }, [session?.user?.id])
 
+  /** Menerapkan foto yang sudah tersimpan di server ke tampilan, cache, dan navbar. */
+  const terapkanFoto = (photoUrl: string) => {
+    const userId = session?.user?.id
+    setForm((prev) => ({ ...prev, photoUrl }))
+    setInitialForm((prev) => ({ ...prev, photoUrl }))
+    emitAvatarUpdate({ userId, photoUrl })
+    writeUserCache(BKK_PROFILE_CACHE_BASE, userId, { ...initialForm, photoUrl })
+    writeUserCache(AVATAR_CACHE_BASE, userId, photoUrl)
+  }
+
+  const pesanError = (err: unknown) => (err instanceof Error ? err.message : "Gagal menyimpan perubahan profil.")
+
   // Handle photo upload via file dialog
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -134,52 +147,10 @@ export default function BKKProfileView() {
     setSaveMessage(null)
 
     try {
-      const formData = new FormData()
-      formData.append("file", file)
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-        const newPhotoUrl = data.url || URL.createObjectURL(file)
-        setForm((prev) => ({ ...prev, photoUrl: newPhotoUrl }))
-        setInitialForm((prev) => ({ ...prev, photoUrl: newPhotoUrl }))
-
-        try {
-          await fetch("/api/bkk/profil", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ photoUrl: newPhotoUrl }),
-          })
-        } catch (patchErr) {
-          console.warn("Gagal simpan foto BKK ke server:", patchErr)
-        }
-
-        emitAvatarUpdate({
-          userId: session?.user?.id,
-          photoUrl: newPhotoUrl,
-        })
-
-        const cacheUserId = session?.user?.id
-        const currentCached =
-          readUserCache<Record<string, unknown>>(BKK_PROFILE_CACHE_BASE, cacheUserId) ?? {}
-        writeUserCache(BKK_PROFILE_CACHE_BASE, cacheUserId, {
-          ...currentCached,
-          ...form,
-          photoUrl: newPhotoUrl,
-        })
-        writeUserCache(AVATAR_CACHE_BASE, cacheUserId, newPhotoUrl)
-
-        setSaveMessage({ type: "success", text: "Foto profil BKK berhasil diperbarui." })
-      }
-    } catch {
-      const previewUrl = URL.createObjectURL(file)
-      setForm((prev) => ({ ...prev, photoUrl: previewUrl }))
-      emitAvatarUpdate({ userId: session?.user?.id, photoUrl: previewUrl })
-      setSaveMessage({ type: "success", text: "Pratinjau foto profil diterapkan." })
+      terapkanFoto(await simpanFotoProfil("/api/bkk/profil", file))
+      setSaveMessage({ type: "success", text: "Foto profil berhasil diperbarui." })
+    } catch (err) {
+      setSaveMessage({ type: "error", text: pesanError(err) })
     } finally {
       setIsUploadingPhoto(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -188,37 +159,15 @@ export default function BKKProfileView() {
 
   // Handle delete / reset avatar
   const handleDeletePhoto = async () => {
-    if (confirm("Apakah Anda yakin ingin menghapus foto profil dan kembali ke foto bawaan?")) {
-      const defaultPhoto = "/images/bkk.webp"
-      setForm((prev) => ({ ...prev, photoUrl: defaultPhoto }))
-      setInitialForm((prev) => ({ ...prev, photoUrl: defaultPhoto }))
-
-      try {
-        await fetch("/api/bkk/profil", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photoUrl: defaultPhoto }),
-        })
-      } catch (err) {
-        console.warn("Gagal reset foto ke server:", err)
-      }
-
-      emitAvatarUpdate({
-        userId: session?.user?.id,
-        photoUrl: defaultPhoto,
-      })
-
-      const cacheUserId = session?.user?.id
-      const currentCached =
-        readUserCache<Record<string, unknown>>(BKK_PROFILE_CACHE_BASE, cacheUserId) ?? {}
-      writeUserCache(BKK_PROFILE_CACHE_BASE, cacheUserId, {
-        ...currentCached,
-        ...form,
-        photoUrl: defaultPhoto,
-      })
-      writeUserCache(AVATAR_CACHE_BASE, cacheUserId, defaultPhoto)
-
+    if (!confirm("Apakah Anda yakin ingin menghapus foto profil dan kembali ke foto bawaan?")) return
+    const defaultPhoto = "/images/bkk.webp"
+    setSaveMessage(null)
+    try {
+      await simpanProfil("/api/bkk/profil", { photoUrl: defaultPhoto })
+      terapkanFoto(defaultPhoto)
       setSaveMessage({ type: "success", text: "Foto profil dikembalikan ke foto bawaan." })
+    } catch (err) {
+      setSaveMessage({ type: "error", text: pesanError(err) })
     }
   }
 
@@ -231,34 +180,24 @@ export default function BKKProfileView() {
     try {
       const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim()
 
-      const res = await fetch("/api/bkk/profil", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          firstName: form.firstName,
-          lastName: form.lastName,
-          fullName,
-          phone: form.phone,
-          nip: form.nip,
-          address: form.address,
-          bio: form.bio,
-          photoUrl: form.photoUrl,
-        }),
+      await simpanProfil("/api/bkk/profil", {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        fullName,
+        phone: form.phone,
+        nip: form.nip,
+        address: form.address,
+        bio: form.bio,
+        photoUrl: form.photoUrl,
       })
 
       writeUserCache(BKK_PROFILE_CACHE_BASE, session?.user?.id, form)
       setInitialForm(form)
-
-      if (res.ok) {
-        setSaveMessage({ type: "success", text: "Perubahan profil BKK berhasil disimpan." })
-      } else {
-        setSaveMessage({ type: "success", text: "Perubahan profil disimpan di peramban Anda." })
-      }
-      setIsEditing(false)
-    } catch {
-      writeUserCache(BKK_PROFILE_CACHE_BASE, session?.user?.id, form)
-      setInitialForm(form)
       setSaveMessage({ type: "success", text: "Perubahan profil berhasil disimpan." })
+      setIsEditing(false)
+    } catch (err) {
+      // Tetap di mode edit supaya isian pengguna tidak hilang.
+      setSaveMessage({ type: "error", text: pesanError(err) })
     } finally {
       setIsSaving(false)
     }
@@ -272,7 +211,7 @@ export default function BKKProfileView() {
       photoUrl={form.photoUrl}
       fields={[
         { label: "Nama depan", value: form.firstName, onChange: (v) => setForm({ ...form, firstName: v }), required: true },
-        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }), required: true },
+        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }) },
         { label: "Email", value: form.email },
         { label: "Nomor telepon / WhatsApp", value: form.phone, onChange: (v) => setForm({ ...form, phone: v }), required: true },
         { label: "NIP / ID petugas", value: form.nip, onChange: (v) => setForm({ ...form, nip: v }) },

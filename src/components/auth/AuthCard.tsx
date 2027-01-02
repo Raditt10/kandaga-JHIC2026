@@ -1,5 +1,5 @@
+import IkonKembali from "@/components/ui/IkonKembali"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
 
 export const AUTH_INPUT =
   "w-full px-3.5 py-2.5 rounded-md border border-zinc-200 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#a61743]/15 focus:border-[#a61743] transition bg-white"
@@ -26,7 +26,7 @@ export default function AuthCard({
           aria-label="Kembali ke halaman masuk"
           className="w-8 h-8 mb-6 rounded-md bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <IkonKembali className="w-4 h-4" />
         </Link>
         <h1 className="text-2xl font-bold tracking-tight text-zinc-900">{judul}</h1>
         <p className="text-sm text-zinc-500 mt-2 mb-6">{keterangan}</p>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef } from "react"
 import Link from "next/link"
+import IkonKembali from "@/components/ui/IkonKembali"
 
 /**
  * Komponen dasar semua halaman dashboard.
@@ -47,8 +48,9 @@ export function PageHeader({
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         {back && (
-          <Link href={back.href} className="mb-2 inline-block text-sm text-ink-600 hover:text-ink">
-            &larr; {back.label}
+          <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 transition-colors hover:text-ink">
+            <IkonKembali className="-ml-[3px] h-[18px] w-[18px]" />
+            {back.label}
           </Link>
         )}
         <h1 className="font-heading text-2xl font-semibold tracking-tight text-ink text-balance">{title}</h1>

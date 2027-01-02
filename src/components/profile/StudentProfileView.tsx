@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react"
 import { useSession } from "next-auth/react"
 import ProfileForm from "@/components/profile/ProfileForm"
+import { simpanFotoProfil, simpanProfil } from "@/lib/simpan-profil"
 import { IMAGE_EXT } from "@/lib/upload-types"
 import { emitAvatarUpdate, onAvatarUpdate } from "@/lib/socket"
 import {
@@ -132,6 +133,18 @@ export default function StudentProfileView() {
     return unsubscribe
   }, [session?.user?.id])
 
+  /** Menerapkan foto yang sudah tersimpan di server ke tampilan, cache, dan navbar. */
+  const terapkanFoto = (photoUrl: string) => {
+    const userId = session?.user?.id
+    setForm((prev) => ({ ...prev, photoUrl }))
+    setInitialForm((prev) => ({ ...prev, photoUrl }))
+    emitAvatarUpdate({ userId, photoUrl })
+    writeUserCache(PROFILE_CACHE_BASE, userId, { ...initialForm, photoUrl })
+    writeUserCache(AVATAR_CACHE_BASE, userId, photoUrl)
+  }
+
+  const pesanError = (err: unknown) => (err instanceof Error ? err.message : "Gagal menyimpan perubahan profil.")
+
   // Handle photo upload via file dialog
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -153,62 +166,10 @@ export default function StudentProfileView() {
     setSaveMessage(null)
 
     try {
-      const formData = new FormData()
-      formData.append("file", file)
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-        const newPhotoUrl = data.url || URL.createObjectURL(file)
-        setForm((prev) => ({ ...prev, photoUrl: newPhotoUrl }))
-        setInitialForm((prev) => ({ ...prev, photoUrl: newPhotoUrl }))
-
-        // 1. Simpan langsung ke database profil siswa
-        try {
-          await fetch("/api/student/profil", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ photoUrl: newPhotoUrl }),
-          })
-        } catch (patchErr) {
-          console.warn("Gagal simpan foto ke server:", patchErr)
-        }
-
-        // 2. Broadcast secara realtime ke Socket.IO & seluruh UI
-        emitAvatarUpdate({
-          userId: session?.user?.id,
-          photoUrl: newPhotoUrl,
-        })
-
-        // 3. Simpan ke cache milik akun ini (lihat lib/user-cache.ts).
-        const cacheUserId = session?.user?.id
-        const currentCached =
-          readUserCache<Record<string, unknown>>(PROFILE_CACHE_BASE, cacheUserId) ?? {}
-        writeUserCache(PROFILE_CACHE_BASE, cacheUserId, {
-          ...currentCached,
-          ...form,
-          photoUrl: newPhotoUrl,
-        })
-        writeUserCache(AVATAR_CACHE_BASE, cacheUserId, newPhotoUrl)
-
-        setSaveMessage({ type: "success", text: "Foto profil berhasil diperbarui." })
-      } else {
-        // Fallback local blob preview if upload endpoint is unavailable
-        const previewUrl = URL.createObjectURL(file)
-        setForm((prev) => ({ ...prev, photoUrl: previewUrl }))
-        emitAvatarUpdate({ userId: session?.user?.id, photoUrl: previewUrl })
-        setSaveMessage({ type: "success", text: "Pratinjau foto profil diterapkan." })
-      }
-    } catch {
-      // Local fallback
-      const previewUrl = URL.createObjectURL(file)
-      setForm((prev) => ({ ...prev, photoUrl: previewUrl }))
-      emitAvatarUpdate({ userId: session?.user?.id, photoUrl: previewUrl })
-      setSaveMessage({ type: "success", text: "Pratinjau foto profil diterapkan." })
+      terapkanFoto(await simpanFotoProfil("/api/student/profil", file))
+      setSaveMessage({ type: "success", text: "Foto profil berhasil diperbarui." })
+    } catch (err) {
+      setSaveMessage({ type: "error", text: pesanError(err) })
     } finally {
       setIsUploadingPhoto(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -217,39 +178,15 @@ export default function StudentProfileView() {
 
   // Handle delete / reset avatar
   const handleDeletePhoto = async () => {
-    if (confirm("Apakah Anda yakin ingin menghapus foto profil dan kembali ke foto bawaan?")) {
-      const defaultPhoto = "/images/siswa.webp"
-      setForm((prev) => ({ ...prev, photoUrl: defaultPhoto }))
-      setInitialForm((prev) => ({ ...prev, photoUrl: defaultPhoto }))
-
-      // Simpan perubahan ke backend
-      try {
-        await fetch("/api/student/profil", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photoUrl: defaultPhoto }),
-        })
-      } catch (err) {
-        console.warn("Gagal reset foto ke server:", err)
-      }
-
-      // Broadcast real-time
-      emitAvatarUpdate({
-        userId: session?.user?.id,
-        photoUrl: defaultPhoto,
-      })
-
-      const cacheUserId = session?.user?.id
-      const currentCached =
-        readUserCache<Record<string, unknown>>(PROFILE_CACHE_BASE, cacheUserId) ?? {}
-      writeUserCache(PROFILE_CACHE_BASE, cacheUserId, {
-        ...currentCached,
-        ...form,
-        photoUrl: defaultPhoto,
-      })
-      writeUserCache(AVATAR_CACHE_BASE, cacheUserId, defaultPhoto)
-
+    if (!confirm("Apakah Anda yakin ingin menghapus foto profil dan kembali ke foto bawaan?")) return
+    const defaultPhoto = "/images/siswa.webp"
+    setSaveMessage(null)
+    try {
+      await simpanProfil("/api/student/profil", { photoUrl: defaultPhoto })
+      terapkanFoto(defaultPhoto)
       setSaveMessage({ type: "success", text: "Foto profil dikembalikan ke foto bawaan." })
+    } catch (err) {
+      setSaveMessage({ type: "error", text: pesanError(err) })
     }
   }
 
@@ -262,34 +199,23 @@ export default function StudentProfileView() {
     try {
       const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim()
 
-      const res = await fetch("/api/student/profil", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          firstName: form.firstName,
-          lastName: form.lastName,
-          fullName,
-          phone: form.phone,
-          class: form.class,
-          bio: form.bio,
-          photoUrl: form.photoUrl,
-        }),
+      await simpanProfil("/api/student/profil", {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        fullName,
+        phone: form.phone,
+        class: form.class,
+        bio: form.bio,
+        photoUrl: form.photoUrl,
       })
 
-      // Also save to localStorage
-      writeUserCache(PROFILE_CACHE_BASE, session?.user?.id, form)
-      setInitialForm(form)
-
-      if (res.ok) {
-        setSaveMessage({ type: "success", text: "Perubahan profil berhasil disimpan." })
-      } else {
-        setSaveMessage({ type: "success", text: "Perubahan profil disimpan di peramban Anda." })
-      }
-      setIsEditing(false)
-    } catch {
       writeUserCache(PROFILE_CACHE_BASE, session?.user?.id, form)
       setInitialForm(form)
       setSaveMessage({ type: "success", text: "Perubahan profil berhasil disimpan." })
+      setIsEditing(false)
+    } catch (err) {
+      // Tetap di mode edit supaya isian pengguna tidak hilang.
+      setSaveMessage({ type: "error", text: pesanError(err) })
     } finally {
       setIsSaving(false)
     }
@@ -303,7 +229,7 @@ export default function StudentProfileView() {
       photoUrl={form.photoUrl}
       fields={[
         { label: "Nama depan", value: form.firstName, onChange: (v) => setForm({ ...form, firstName: v }), required: true },
-        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }), required: true },
+        { label: "Nama belakang", value: form.lastName, onChange: (v) => setForm({ ...form, lastName: v }) },
         { label: "Email", value: form.email },
         { label: "Nomor telepon", value: form.phone, onChange: (v) => setForm({ ...form, phone: v }), required: true },
         { label: "Jurusan", value: form.majorFullName || form.majorName },

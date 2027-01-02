@@ -1,5 +1,6 @@
 "use client";
 
+import IkonKembali from "@/components/ui/IkonKembali";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -9,7 +10,6 @@ import {
   CheckCircle2,
   XCircle,
   Mail,
-  ArrowLeft,
   ArrowRight,
   Loader2,
 } from "lucide-react";
@@ -183,7 +183,7 @@ export default function MitraMenungguPage() {
               aria-label="Kembali ke Halaman Pendaftaran"
               className="w-8 h-8 rounded-md bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition shadow-2xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
             </Link>
 
           </div>

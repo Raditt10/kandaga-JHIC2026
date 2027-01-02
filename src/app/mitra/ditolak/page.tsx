@@ -1,11 +1,12 @@
 "use client";
 
+import IkonKembali from "@/components/ui/IkonKembali";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
-import { XCircle, Mail, ArrowLeft, Loader2 } from "lucide-react";
+import { XCircle, Mail, Loader2 } from "lucide-react";
 import AjukanUlangForm from "@/components/company/AjukanUlangForm";
 
 export default function MitraDitolakPage() {
@@ -94,7 +95,7 @@ export default function MitraDitolakPage() {
               aria-label="Kembali ke Beranda"
               className="w-8 h-8 rounded-md bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 hover:text-zinc-900 transition shadow-2xs"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <IkonKembali className="w-4 h-4" />
             </Link>
 
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1.5 shadow-2xs">
